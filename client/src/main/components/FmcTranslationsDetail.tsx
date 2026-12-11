@@ -1,30 +1,24 @@
 import { chunk } from "lodash";
-import React, { useCallback, useMemo, useState } from "react";
-import type { WcifEvent } from "../api/wca.schemas";
+import React, { useCallback, useState } from "react";
 import { defaultWcif } from "../util/wcif.util";
-import {
-    buildFmcExtension,
-    findExtension,
-    fmcTranslationsExtensionId,
-} from "../util/extension.util";
 import { useQuery } from "@tanstack/react-query";
 import { useTNoodleApi, useTNoodleQueries } from "../api/client.ts";
 import {
     getSuggestedFmcTranslationsKey,
     useCompetitionWcif,
     useIsGeneratingScrambles,
-    useSetEventExtension,
 } from "../api/queries.ts";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "../redux/types.ts";
+import {
+    clearFmcLanguages,
+    setFmcLanguages,
+    toggleFmcLanguage,
+} from "../redux/WcifSlice.ts";
 
 const TRANSLATIONS_PER_LINE = 3;
 
-interface FmcTranslationsDetailProps {
-    fmcWcifEvent: WcifEvent;
-}
-
-const FmcTranslationsDetail = ({
-    fmcWcifEvent,
-}: FmcTranslationsDetailProps) => {
+const FmcTranslationsDetail = () => {
     const generatingScrambles = useIsGeneratingScrambles();
 
     const { data: wcif = defaultWcif } = useCompetitionWcif();
@@ -45,57 +39,38 @@ const FmcTranslationsDetail = ({
             ),
     });
 
+    const allTranslationCodes =
+        availableTranslations?.map((it) => it.code) ?? [];
+    const suggestedTranslationCodes = suggestedFmcTranslations ?? [];
+
     const [showTranslations, setShowTranslations] = useState(false);
 
-    const selectedTranslations = useMemo<string[]>(() => {
-        return (
-            findExtension(fmcWcifEvent, fmcTranslationsExtensionId)?.data
-                ?.languageTags ||
-            suggestedFmcTranslations ||
-            []
-        );
-    }, [fmcWcifEvent, suggestedFmcTranslations]);
-
-    const setEventExtension = useSetEventExtension(wcif);
-
-    const updateEventSelectedTranslations = useCallback(
-        (selectedTranslations: string[]) => {
-            setEventExtension(fmcWcifEvent, fmcTranslationsExtensionId, () =>
-                buildFmcExtension(selectedTranslations),
-            );
-        },
-        [setEventExtension, fmcWcifEvent],
+    const selectedTranslations = useSelector(
+        (state: RootState) => state.wcifSlice.fmcLanguages,
     );
 
-    const handleTranslation = (id: string, status: boolean) => {
-        let newSelectedTranslations = selectedTranslations.filter(
-            (it) => it !== id || status,
-        );
+    const dispatch = useDispatch();
 
-        if (status && !newSelectedTranslations.includes(id)) {
-            newSelectedTranslations.push(id);
-        }
+    const updateEventSelectedTranslations = useCallback(
+        (selectedTranslations: string[]) =>
+            dispatch(setFmcLanguages(selectedTranslations)),
+        [dispatch],
+    );
 
-        updateEventSelectedTranslations(newSelectedTranslations);
-    };
+    const handleTranslation = useCallback((iso: string, isChecked: boolean) => {
+        dispatch(toggleFmcLanguage({ iso, include: isChecked }));
+    }, [dispatch]);
 
-    const handleSelectAllTranslations = () => {
-        if (availableTranslations === undefined) {
-            selectNoneTranslation();
-        } else {
-            updateEventSelectedTranslations(
-                availableTranslations.map((trans) => trans.code),
-            );
-        }
-    };
+    const handleSelectAllTranslations = () =>
+        updateEventSelectedTranslations(allTranslationCodes);
 
-    const selectNoneTranslation = () => {
-        updateEventSelectedTranslations([]);
-    };
+    const selectNoneTranslation = useCallback(
+        () => dispatch(clearFmcLanguages()),
+        [dispatch],
+    );
 
-    const selectSuggestedTranslations = () => {
-        updateEventSelectedTranslations(suggestedFmcTranslations || []);
-    };
+    const selectSuggestedTranslations = () =>
+        updateEventSelectedTranslations(suggestedTranslationCodes);
 
     const translationsDetail = () => {
         if (availableTranslations === undefined) {
@@ -108,15 +83,16 @@ const FmcTranslationsDetail = ({
         );
 
         return translationsChunks.map((translationsChunk, i) => (
-            <tr key={i}>
+            <tr key={`row-${i}`}>
                 {translationsChunk.map((translation, j) => {
                     let checkboxId = `fmc-${translation.code}`;
+
                     let translationStatus = selectedTranslations.includes(
                         translation.code,
                     );
 
                     return (
-                        <React.Fragment key={j}>
+                        <React.Fragment key={translation.code}>
                             <th>
                                 <label
                                     className="form-label text-capitalize"
@@ -181,7 +157,7 @@ const FmcTranslationsDetail = ({
                                 >
                                     Select None
                                 </button>
-                                {!!suggestedFmcTranslations && (
+                                {suggestedTranslationCodes.length > 0 && (
                                     <button
                                         type="button"
                                         className="btn btn-primary"

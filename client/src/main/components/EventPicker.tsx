@@ -580,10 +580,10 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
             {maybeShowTableBody()}
             {wcaEvent.is_multiple_blindfolded &&
                 wcifEvent.rounds.length > 0 && (
-                    <MbldDetail mbldWcifEvent={wcifEvent} />
+                    <MbldDetail />
                 )}
             {wcaEvent.is_fewest_moves && wcifEvent.rounds.length > 0 && (
-                <FmcTranslationsDetail fmcWcifEvent={wcifEvent} />
+                <FmcTranslationsDetail />
             )}
         </table>
     );

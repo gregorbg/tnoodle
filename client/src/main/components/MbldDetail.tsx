@@ -1,27 +1,18 @@
-import { MBLD_DEFAULT, MBLD_MIN } from "../constants/wca.constants";
-import type { WcifEvent } from "../api/wca.schemas";
+import { MBLD_MIN } from "../constants/wca.constants";
 import { defaultWcif } from "../util/wcif.util";
-import { useCallback, useMemo } from "react";
-import {
-    buildMbldExtension,
-    findExtension,
-    mbldCubesExtensionId,
-    upsertExtension,
-} from "../util/extension.util";
+import { useCallback } from "react";
 import { useTNoodleApi } from "../api/client.ts";
 import { useQuery } from "@tanstack/react-query";
 import {
     getBestMbldAttemptKey,
     useCompetitionWcif,
     useIsGeneratingScrambles,
-    useSetEventExtension,
 } from "../api/queries.ts";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "../redux/types.ts";
+import { setMbldCubes } from "../redux/WcifSlice.ts";
 
-interface MbldDetailProps {
-    mbldWcifEvent: WcifEvent;
-}
-
-const MbldDetail = ({ mbldWcifEvent }: MbldDetailProps) => {
+const MbldDetail = () => {
     const generatingScrambles = useIsGeneratingScrambles();
 
     const { data: wcif = defaultWcif } = useCompetitionWcif();
@@ -35,34 +26,15 @@ const MbldDetail = ({ mbldWcifEvent }: MbldDetailProps) => {
         select: (data) => data?.attempted,
     });
 
-    const mbld = useMemo(() => {
-        return (
-            findExtension(mbldWcifEvent, mbldCubesExtensionId)?.data
-                ?.requestedScrambles ||
-            bestMbldAttempt ||
-            MBLD_DEFAULT
-        );
-    }, [mbldWcifEvent, bestMbldAttempt]);
+    const mbldCubes = useSelector(
+        (state: RootState) => state.wcifSlice.mbldCubes,
+    );
 
-    const setEventExtension = useSetEventExtension(wcif);
+    const dispatch = useDispatch();
 
     const updateEventMbld = useCallback(
-        (mbld: number) => {
-            setEventExtension(
-                mbldWcifEvent,
-                mbldCubesExtensionId,
-                () => buildMbldExtension(mbld),
-                (newWcifEvent) => ({
-                    ...newWcifEvent,
-                    rounds: newWcifEvent.rounds.map((wcifRound) => {
-                        const overrideExtension = buildMbldExtension(mbld);
-
-                        return upsertExtension(wcifRound, overrideExtension);
-                    }),
-                }),
-            );
-        },
-        [setEventExtension, mbldWcifEvent],
+        (mbld: number) => dispatch(setMbldCubes(mbld)),
+        [dispatch],
     );
 
     return (
@@ -81,7 +53,7 @@ const MbldDetail = ({ mbldWcifEvent }: MbldDetailProps) => {
                         id="mbld-scrambles-amount"
                         className="form-control bg-dark text-white"
                         type="number"
-                        value={mbld}
+                        value={mbldCubes}
                         onChange={(e) =>
                             updateEventMbld(Number(e.target.value))
                         }
@@ -91,10 +63,10 @@ const MbldDetail = ({ mbldWcifEvent }: MbldDetailProps) => {
                     />
                 </td>
             </tr>
-            {!!mbld && !!bestMbldAttempt && mbld < bestMbldAttempt && (
+            {!!bestMbldAttempt && mbldCubes < bestMbldAttempt && (
                 <tr className="alert alert-warning">
                     <th colSpan={4}>
-                        {`You selected ${mbld} cubes for Multi-Blind, but there's a competitor who already tried ${bestMbldAttempt} at a competition. Proceed if you are really certain of it.`}
+                        {`You selected ${mbldCubes} cubes for Multi-Blind, but there's a competitor who already tried ${bestMbldAttempt} at a competition. Proceed if you are really certain of it.`}
                     </th>
                 </tr>
             )}
