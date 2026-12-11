@@ -93,7 +93,7 @@ const SideBar = () => {
         });
 
     const competitions = useMemo(() => {
-        if (isManualGeneration) {
+        if (isManualGeneration || loadingCompetitionInfo) {
             return upcomingCompetitions || [];
         }
 

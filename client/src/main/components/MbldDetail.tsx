@@ -9,6 +9,7 @@ import { useDispatch } from "react-redux";
 import { setMbldCubes } from "../redux/WcifSlice.ts";
 import type { WcifEvent } from "../api/wca.schemas.ts";
 import { findExtension, mbldCubesExtensionId } from "../util/extension.util.ts";
+import { defaultWcif } from "../util/wcif.util.ts";
 
 interface MbldDetailProps {
     mbldWcifEvent: WcifEvent;
@@ -17,7 +18,7 @@ interface MbldDetailProps {
 const MbldDetail = ({ mbldWcifEvent }: MbldDetailProps) => {
     const generatingScrambles = useIsGeneratingScrambles();
 
-    const { data: wcif } = useCompetitionWcif();
+    const { data: wcif = defaultWcif } = useCompetitionWcif();
     const { data: bestMbldAttempt } = useBestMbldAttempt(wcif)
 
     const mbldCubes = useMemo(() => {

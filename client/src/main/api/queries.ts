@@ -164,13 +164,12 @@ export const useCompetitionWcif = () => {
     return useQuery({
         ...wcaQueries.getWcifOptions(wcifParams!),
         enabled: competitionId !== undefined,
-        initialData: defaultWcif,
         placeholderData: keepPreviousData,
     });
 };
 
 export const useFolderName = () => {
-    const { data: wcif } = useCompetitionWcif();
+    const { data: wcif = defaultWcif } = useCompetitionWcif();
     const isManualGeneration = useIsManualGeneration();
 
     const folderNameOverride = useSelector(
@@ -181,12 +180,15 @@ export const useFolderName = () => {
 }
 
 export const useCompiledWcif = (): Wcif => {
-    const { data: queryWcif } = useCompetitionWcif();
+    const { data: queryWcif = defaultWcif } = useCompetitionWcif();
     const isManualWcif = isManualGeneration(queryWcif.id);
 
-    const { eventOverrides, fmcLanguages = FMC_LANGUAGES_DEFAULT, mbldCubes = MBLD_DEFAULT } = useSelector(
+    const { eventOverrides, fmcLanguages, mbldCubes } = useSelector(
         (state: RootState) => state.wcifSlice,
     );
+
+    const { data: fmcLanguagesSuggested = FMC_LANGUAGES_DEFAULT } = useSuggestedFmcTranslations(queryWcif);
+    const { data: mbldCubesRecommended = MBLD_DEFAULT } = useBestMbldAttempt(queryWcif);
 
     const tnoodleQueries = useTNoodleQueries();
     const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
@@ -224,7 +226,7 @@ export const useCompiledWcif = (): Wcif => {
                             () => buildCopiesExtension(numCopies),
                         ),
                         mbldCubesExtensionId,
-                        () => buildMbldExtension(mbldCubes),
+                        () => buildMbldExtension(mbldCubes || mbldCubesRecommended),
                     );
                 }),
             };
@@ -237,7 +239,7 @@ export const useCompiledWcif = (): Wcif => {
                 return null;
             });
 
-            return setExtensionLazily(eventWithColorScheme, fmcTranslationsExtensionId, () => buildFmcExtension(fmcLanguages));
+            return setExtensionLazily(eventWithColorScheme, fmcTranslationsExtensionId, () => buildFmcExtension(fmcLanguages || fmcLanguagesSuggested));
         }),
     };
 

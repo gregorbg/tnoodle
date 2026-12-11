@@ -29,7 +29,7 @@ interface FmcTranslationsDetailProps {
 const FmcTranslationsDetail = ({ fmcWcifEvent }: FmcTranslationsDetailProps) => {
     const generatingScrambles = useIsGeneratingScrambles();
 
-    const { data: wcif } = useCompetitionWcif();
+    const { data: wcif = defaultWcif } = useCompetitionWcif();
 
     const tnoodleQueries = useTNoodleQueries();
     const { data: availableTranslations } = useQuery(
