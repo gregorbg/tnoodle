@@ -1,28 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import { useTNoodleQueries, useWcaQueries } from "../api/client.ts";
+import {
+    useTNoodleVersionInfo,
+    useVersionStatus,
+    useWcaVersionInfo,
+} from "../api/queries.ts";
 
 const VersionInfo = () => {
-    const tnoodleQueries = useTNoodleQueries();
-    const { data: tnoodleVersionInfo } = useQuery(
-        tnoodleQueries.getVersionInfoOptions(),
-    );
+    const { data: tnoodleVersionInfo } = useTNoodleVersionInfo();
+    const { data: wcaVersionInfo } = useWcaVersionInfo();
 
-    const wcaQueries = useWcaQueries();
-    const { data: wcaVersionInfo } = useQuery(
-        wcaQueries.getScrambleProgramOptions(),
-    );
-
-    const runningVersion =
-        !!tnoodleVersionInfo?.project_name &&
-        !!tnoodleVersionInfo.project_version
-            ? `${tnoodleVersionInfo.project_name}-${tnoodleVersionInfo.project_version}`
-            : "";
-
-    const signatureValid =
-        tnoodleVersionInfo?.is_signed_build &&
-        tnoodleVersionInfo?.signature_key_bytes ===
-            wcaVersionInfo?.publicKeyBytes;
-    const versionAllowed = wcaVersionInfo?.allowed?.includes(runningVersion);
+    const { runningVersion, signatureValid, versionAllowed } = useVersionStatus();
 
     // We cannot analyze TNoodle version here. We do not bother the user.
     if (!tnoodleVersionInfo || !wcaVersionInfo) {

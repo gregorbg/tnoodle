@@ -8,10 +8,9 @@ import {
     setIsUsingStaging,
     setShowColorPicker,
 } from "../redux/SidebarSlice.ts";
-import { getDefaultCompetitionName } from "../util/competition.name.util";
 import {
     deleteParameter,
-    getQueryParameter, hasQueryParameter,
+    hasQueryParameter,
     setQueryParameter,
 } from "../util/query.param.util";
 import { defaultWcif } from "../util/wcif.util";
@@ -24,6 +23,7 @@ import { getCompetitionsQueryKey, getMeQueryKey } from "../api/wca.tanstack.ts";
 import {
     useCompetitionWcif,
     useIsGeneratingScrambles,
+    useIsManualGeneration,
 } from "../api/queries.ts";
 
 const SideBar = () => {
@@ -34,6 +34,7 @@ const SideBar = () => {
         (state: RootState) => state.sidebarSlice.isUsingStaging,
     );
 
+    const isManualGeneration = useIsManualGeneration();
     const generatingScrambles = useIsGeneratingScrambles();
 
     const { data: wcif = defaultWcif, isLoading: loadingCompetitionInfo } =
@@ -92,28 +93,24 @@ const SideBar = () => {
         });
 
     const competitions = useMemo(() => {
-        if (
-            wcif.id === defaultWcif.id ||
-            wcif.name === getDefaultCompetitionName()
-        ) {
+        if (isManualGeneration) {
             return upcomingCompetitions || [];
         }
 
         if (upcomingCompetitions === undefined) {
-            return [{ id: wcif.id, name: wcif.name }];
+            return [wcif];
         }
 
-        const queryParamId = getQueryParameter("competitionId");
         const isUpcoming = upcomingCompetitions.some(
-            (comp) => comp.id === queryParamId,
+            (comp) => comp.id === wcif.id,
         );
 
         if (isUpcoming) {
             return upcomingCompetitions;
         } else {
-            return [...upcomingCompetitions, { id: wcif.id, name: wcif.name }];
+            return [...upcomingCompetitions, wcif];
         }
-    }, [wcif, upcomingCompetitions]);
+    }, [isManualGeneration, upcomingCompetitions, wcif]);
 
     const dispatch = useDispatch();
 

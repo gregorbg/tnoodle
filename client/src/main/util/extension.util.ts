@@ -48,6 +48,21 @@ export const buildColorSchemeExtension = (colorScheme: Record<string, string>) =
     };
 };
 
+interface FrontendVersionInfo {
+    isStaging: boolean;
+    isManual: boolean;
+    isSignedBuild: boolean;
+    isAllowedVersion: boolean;
+}
+
+export const buildFrontendStatusExtension = (frontendVersionInfo: FrontendVersionInfo) => {
+    return {
+        id: frontendStatusExtensionId,
+        specUrl: "",
+        data: frontendVersionInfo,
+    };
+};
+
 export const findExtension = <T extends Extendable>(
     extendable: T,
     extensionId: string,

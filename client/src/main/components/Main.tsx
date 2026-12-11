@@ -16,13 +16,12 @@ import VersionInfo from "./VersionInfo";
 import { useAuth } from "react-oidc-context";
 import { convertToBlob } from "../util/data.util.ts";
 import { frontendStatusExtensionId } from "../util/extension.util.ts";
-import { defaultWcif } from "../util/wcif.util.ts";
 import type { Wcif } from "../api/wca.schemas.ts";
 import { useMutation } from "@tanstack/react-query";
 import { isEqual } from "lodash";
 import {
     SCRAMBLING_MUTATION_KEY,
-    useCompetitionWcif,
+    useCompiledWcif,
     useIsManualGeneration,
 } from "../api/queries.ts";
 
@@ -31,7 +30,7 @@ const Main = () => {
         (state: RootState) => state.scramblingSlice.password,
     );
 
-    const { data: wcif = defaultWcif } = useCompetitionWcif();
+    const wcif = useCompiledWcif();
     const isManualGeneration = useIsManualGeneration();
 
     const interceptorRef = useRef<Interceptor>(null);

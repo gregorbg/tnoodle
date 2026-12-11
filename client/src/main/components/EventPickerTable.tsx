@@ -3,7 +3,6 @@ import { getWcaOrigin } from "../api/wca.oidc";
 import EventPicker from "./EventPicker";
 import { useTNoodleQueries } from "../api/client.ts";
 import { useQuery } from "@tanstack/react-query";
-import { generateDefaultEvent } from "../util/wcif.util.ts";
 import { useCompiledWcif, useIsManualGeneration } from "../api/queries.ts";
 
 const EVENTS_PER_LINE = 2;
@@ -51,14 +50,7 @@ const EventPickerTable = () => {
         return null;
     }
 
-    // This filters events to show only those in the competition.
-    const filteredEvents = wcaEvents.filter(
-        (wcaEvent) =>
-            isManualGeneration ||
-            wcif.events.some((wcifEvent) => wcifEvent.id === wcaEvent.id),
-    );
-
-    const eventChunks = chunk(filteredEvents, EVENTS_PER_LINE);
+    const eventChunks = chunk(wcif.events, EVENTS_PER_LINE);
 
     return (
         <div className="container-fluid mt-2">
@@ -66,14 +58,18 @@ const EventPickerTable = () => {
             {eventChunks.map((chunk, i) => {
                 return (
                     <div className="row p-0" key={i}>
-                        {chunk.map((wcaEvent) => {
-                            const wcifEvent =
-                                wcif.events.find(
-                                    (item) => item.id === wcaEvent.id,
-                                ) || generateDefaultEvent(wcaEvent.id);
+                        {chunk.map((wcifEvent) => {
+                            const wcaEvent =
+                                wcaEvents.find(
+                                    (item) => item.id === wcifEvent.id,
+                                );
+
+                            if (wcaEvent === undefined) {
+                                return null;
+                            }
 
                             return (
-                                <div className="col-lg-6" key={wcaEvent.id}>
+                                <div className="col-lg-6" key={wcifEvent.id}>
                                     <EventPicker
                                         wcaEvent={wcaEvent}
                                         wcifEvent={wcifEvent}

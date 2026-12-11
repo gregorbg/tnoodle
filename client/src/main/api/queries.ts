@@ -5,7 +5,12 @@ import type {
     WcifPerson,
     WcifRound,
 } from "./wca.ts";
-import { defaultId, defaultWcif, generateDefaultRound } from "../util/wcif.util.ts";
+import {
+    defaultId,
+    defaultWcif,
+    generateDefaultEvent,
+    generateDefaultRound,
+} from "../util/wcif.util.ts";
 import { useSelector } from "react-redux";
 import {
     useTNoodleApi,
@@ -22,10 +27,12 @@ import {
     buildColorSchemeExtension,
     buildCopiesExtension,
     buildFmcExtension,
+    buildFrontendStatusExtension,
     buildMbldExtension,
     colorSchemeExtensionId,
     copiesExtensionId,
     fmcTranslationsExtensionId,
+    frontendStatusExtensionId,
     mbldCubesExtensionId,
     setExtensionLazily,
 } from "../util/extension.util.ts";
@@ -33,6 +40,7 @@ import {
     FMC_LANGUAGES_DEFAULT,
     MBLD_DEFAULT,
 } from "../constants/wca.constants.ts";
+import { isUsingStaging } from "./wca.oidc.ts";
 
 const getWcifParams = (
     competitionId?: string,
@@ -49,12 +57,16 @@ const getWcifParams = (
     return { path: { competitionId, formatVersion } };
 };
 
+const isManualGeneration = (competitionId?: string) => {
+    return competitionId === undefined || competitionId === defaultId;
+};
+
 export const useIsManualGeneration = () => {
     const competitionId = useSelector(
         (state: RootState) => state.sidebarSlice.competitionId,
     );
 
-    return competitionId === undefined || competitionId === defaultId;
+    return isManualGeneration(competitionId);
 };
 
 export const SCRAMBLING_MUTATION_KEY = ["scramble-zip"] as const;
@@ -66,6 +78,45 @@ export const useIsGeneratingScrambles = () => {
 
     return mutationCounter > 0;
 };
+
+export const useTNoodleVersionInfo = () => {
+    const tnoodleQueries = useTNoodleQueries();
+
+    return useQuery(
+        tnoodleQueries.getVersionInfoOptions(),
+    );
+}
+
+export const useWcaVersionInfo = () => {
+    const wcaQueries = useWcaQueries();
+
+    return useQuery(
+        wcaQueries.getScrambleProgramOptions(),
+    );
+};
+
+export const useVersionStatus = () => {
+    const { data: tnoodleVersionInfo } = useTNoodleVersionInfo();
+    const { data: wcaVersionInfo } = useWcaVersionInfo();
+
+    const runningVersion =
+        !!tnoodleVersionInfo?.project_name &&
+        !!tnoodleVersionInfo.project_version
+            ? `${tnoodleVersionInfo.project_name}-${tnoodleVersionInfo.project_version}`
+            : "";
+
+    const signatureValid =
+        tnoodleVersionInfo?.is_signed_build &&
+        tnoodleVersionInfo?.signature_key_bytes ===
+            wcaVersionInfo?.publicKeyBytes;
+    const versionAllowed = wcaVersionInfo?.allowed?.includes(runningVersion);
+
+    return {
+        runningVersion,
+        signatureValid,
+        versionAllowed,
+    };
+}
 
 export const getSuggestedFmcTranslationsKey = (persons: WcifPerson[]) =>
     ["suggestedFmcTranslations", persons] as const;
@@ -131,19 +182,28 @@ export const useFolderName = () => {
 
 export const useCompiledWcif = (): Wcif => {
     const { data: queryWcif } = useCompetitionWcif();
+    const isManualWcif = isManualGeneration(queryWcif.id);
 
     const { eventOverrides, fmcLanguages = FMC_LANGUAGES_DEFAULT, mbldCubes = MBLD_DEFAULT } = useSelector(
         (state: RootState) => state.wcifSlice,
     );
 
-    return {
+    const tnoodleQueries = useTNoodleQueries();
+    const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
+
+    const selectedEvents = queryWcif.events;
+    const localEvents = isManualWcif ? wcaEvents?.map((wcaEvent) => selectedEvents.find((evt) => evt.id === wcaEvent.id) ?? generateDefaultEvent(wcaEvent.id)) ?? [] : selectedEvents;
+
+    const compiledWcif = {
         ...queryWcif,
-        events: queryWcif.events.map((wcifEvent) => {
+        events: localEvents.map((wcifEvent) => {
             const localEventOverrides = eventOverrides[wcifEvent.id];
             const localNumRounds = localEventOverrides?.numRounds;
 
+            const wcaEvent = wcaEvents?.find((evt) => evt.id === wcifEvent.id);
+
             const selectedRounds = wcifEvent.rounds.slice(0, localNumRounds);
-            const localRounds = localNumRounds !== undefined ? Array.from({ length: localNumRounds }, (_, i) => wcifEvent.rounds[i] || generateDefaultRound(wcifEvent.id, i, 'a')) : selectedRounds;
+            const localRounds = localNumRounds !== undefined ? Array.from({ length: localNumRounds }, (_, i) => wcifEvent.rounds[i] || generateDefaultRound(wcifEvent.id, i, wcaEvent?.format_ids[0] ?? 'a')) : selectedRounds;
 
             const mergedEvent: WcifEvent = {
                 ...wcifEvent,
@@ -180,4 +240,13 @@ export const useCompiledWcif = (): Wcif => {
             return setExtensionLazily(eventWithColorScheme, fmcTranslationsExtensionId, () => buildFmcExtension(fmcLanguages));
         }),
     };
+
+    const { signatureValid, versionAllowed } = useVersionStatus();
+
+    return setExtensionLazily(compiledWcif, frontendStatusExtensionId, () => buildFrontendStatusExtension({
+        isStaging: isUsingStaging(),
+        isManual: isManualWcif,
+        isSignedBuild: signatureValid ?? false,
+        isAllowedVersion: versionAllowed ?? false,
+    }));
 }
