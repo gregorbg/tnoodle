@@ -1,35 +1,20 @@
 import { chunk } from "lodash";
 import { getWcaOrigin } from "../api/wca.oidc";
 import EventPicker from "./EventPicker";
-import type { WcaEvent } from "../api/tnoodle.schemas";
-import { MBLD_DEFAULT } from "../constants/wca.constants";
 import { useTNoodleQueries } from "../api/client.ts";
 import { useQuery } from "@tanstack/react-query";
-import { buildMbldExtension } from "../util/extension.util.ts";
-import { defaultWcif } from "../util/wcif.util.ts";
-import { useCompetitionWcif, useIsManualGeneration } from "../api/queries.ts";
+import { generateDefaultEvent } from "../util/wcif.util.ts";
+import { useCompiledWcif, useIsManualGeneration } from "../api/queries.ts";
 
 const EVENTS_PER_LINE = 2;
 
 const EventPickerTable = () => {
-    const { data: wcif = defaultWcif } = useCompetitionWcif();
+    const wcif = useCompiledWcif();
 
     const isManualGeneration = useIsManualGeneration();
 
     const tnoodleQueries = useTNoodleQueries();
     const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
-
-    const generateDefaultEvent = (wcaEvent: WcaEvent) => {
-        const extensions = wcaEvent.is_multiple_blindfolded
-            ? [buildMbldExtension(MBLD_DEFAULT)]
-            : [];
-
-        return {
-            id: wcaEvent.id,
-            rounds: [],
-            extensions,
-        };
-    };
 
     const maybeShowEditWarning = () => {
         if (isManualGeneration) {
@@ -62,7 +47,6 @@ const EventPickerTable = () => {
         );
     };
 
-    // Prevent from remembering previous order
     if (!wcaEvents) {
         return null;
     }
@@ -71,7 +55,7 @@ const EventPickerTable = () => {
     const filteredEvents = wcaEvents.filter(
         (wcaEvent) =>
             isManualGeneration ||
-            wcif.events.find((item) => item.id === wcaEvent.id),
+            wcif.events.some((wcifEvent) => wcifEvent.id === wcaEvent.id),
     );
 
     const eventChunks = chunk(filteredEvents, EVENTS_PER_LINE);
@@ -83,10 +67,10 @@ const EventPickerTable = () => {
                 return (
                     <div className="row p-0" key={i}>
                         {chunk.map((wcaEvent) => {
-                            let wcifEvent =
+                            const wcifEvent =
                                 wcif.events.find(
                                     (item) => item.id === wcaEvent.id,
-                                ) || generateDefaultEvent(wcaEvent);
+                                ) || generateDefaultEvent(wcaEvent.id);
 
                             return (
                                 <div className="col-lg-6" key={wcaEvent.id}>

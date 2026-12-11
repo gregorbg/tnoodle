@@ -1,34 +1,33 @@
-import { MBLD_MIN } from "../constants/wca.constants";
-import { defaultWcif } from "../util/wcif.util";
-import { useCallback } from "react";
-import { useTNoodleApi } from "../api/client.ts";
-import { useQuery } from "@tanstack/react-query";
+import { MBLD_DEFAULT, MBLD_MIN } from "../constants/wca.constants";
+import { useCallback, useMemo } from "react";
 import {
-    getBestMbldAttemptKey,
+    useBestMbldAttempt,
     useCompetitionWcif,
     useIsGeneratingScrambles,
 } from "../api/queries.ts";
-import { useDispatch, useSelector } from "react-redux";
-import type { RootState } from "../redux/types.ts";
+import { useDispatch } from "react-redux";
 import { setMbldCubes } from "../redux/WcifSlice.ts";
+import type { WcifEvent } from "../api/wca.schemas.ts";
+import { findExtension, mbldCubesExtensionId } from "../util/extension.util.ts";
 
-const MbldDetail = () => {
+interface MbldDetailProps {
+    mbldWcifEvent: WcifEvent;
+}
+
+const MbldDetail = ({ mbldWcifEvent }: MbldDetailProps) => {
     const generatingScrambles = useIsGeneratingScrambles();
 
-    const { data: wcif = defaultWcif } = useCompetitionWcif();
+    const { data: wcif } = useCompetitionWcif();
+    const { data: bestMbldAttempt } = useBestMbldAttempt(wcif)
 
-    const tnoodleApiClient = useTNoodleApi();
-
-    const { data: bestMbldAttempt } = useQuery({
-        queryKey: getBestMbldAttemptKey(wcif.persons),
-        queryFn: (options) =>
-            tnoodleApiClient.calculateMbldBest({ body: wcif.persons }, options),
-        select: (data) => data?.attempted,
-    });
-
-    const mbldCubes = useSelector(
-        (state: RootState) => state.wcifSlice.mbldCubes,
-    );
+    const mbldCubes = useMemo(() => {
+        return (
+            findExtension(mbldWcifEvent, mbldCubesExtensionId)?.data
+                ?.requestedScrambles ||
+            bestMbldAttempt ||
+            MBLD_DEFAULT
+        );
+    }, [mbldWcifEvent, bestMbldAttempt]);
 
     const dispatch = useDispatch();
 

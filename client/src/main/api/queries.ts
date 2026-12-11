@@ -1,24 +1,38 @@
-import type { GetWcifVariables, WcifPerson } from "./wca.ts";
-import { defaultId, defaultWcif } from "../util/wcif.util.ts";
+import type {
+    GetWcifVariables,
+    Wcif,
+    WcifEvent,
+    WcifPerson,
+    WcifRound,
+} from "./wca.ts";
+import { defaultId, defaultWcif, generateDefaultRound } from "../util/wcif.util.ts";
 import { useSelector } from "react-redux";
-import { useTNoodleApi, useTNoodleQueries, useWcaApi } from "./client.ts";
+import {
+    useTNoodleApi,
+    useTNoodleQueries,
+    useWcaQueries,
+} from "./client.ts";
 import {
     keepPreviousData,
     useIsMutating,
     useQuery,
 } from "@tanstack/react-query";
-import { getWcifQueryKey } from "./wca.tanstack.ts";
+import type { RootState } from "../redux/types.ts";
 import {
+    buildColorSchemeExtension,
+    buildCopiesExtension,
     buildFmcExtension,
     buildMbldExtension,
+    colorSchemeExtensionId,
     copiesExtensionId,
     fmcTranslationsExtensionId,
-    getDefaultCopiesExtension,
     mbldCubesExtensionId,
     setExtensionLazily,
 } from "../util/extension.util.ts";
-import { MBLD_DEFAULT } from "../constants/wca.constants.ts";
-import type { RootState } from "../redux/types.ts";
+import {
+    FMC_LANGUAGES_DEFAULT,
+    MBLD_DEFAULT,
+} from "../constants/wca.constants.ts";
 
 const getWcifParams = (
     competitionId?: string,
@@ -58,6 +72,30 @@ export const getSuggestedFmcTranslationsKey = (persons: WcifPerson[]) =>
 export const getBestMbldAttemptKey = (persons: WcifPerson[]) =>
     ["bestMbldAttempt", persons] as const;
 
+export const useBestMbldAttempt = (wcif: Wcif) => {
+    const tnoodleApiClient = useTNoodleApi();
+
+    return useQuery({
+        queryKey: getBestMbldAttemptKey(wcif.persons),
+        queryFn: (options) =>
+            tnoodleApiClient.calculateMbldBest({ body: wcif.persons }, options),
+        select: (data) => data?.attempted,
+    });
+}
+
+export const useSuggestedFmcTranslations = (wcif: Wcif) => {
+    const tnoodleApiClient = useTNoodleApi();
+
+    return useQuery({
+        queryKey: getSuggestedFmcTranslationsKey(wcif.persons),
+        queryFn: (options) =>
+            tnoodleApiClient.calculateSuggestedFmcTranslations(
+                { body: wcif.persons },
+                options,
+            ),
+    });
+};
+
 export const useCompetitionWcif = () => {
     const competitionId = useSelector(
         (state: RootState) => state.sidebarSlice.competitionId,
@@ -68,93 +106,20 @@ export const useCompetitionWcif = () => {
         tnoodleQueries.getBackendWcifVersionOptions(),
     );
 
-    return useCompetitionWcifQuery(competitionId, backendFormatVersion);
-};
+    const wcifParams = getWcifParams(competitionId, backendFormatVersion);
 
-const useCompetitionWcifQuery = (
-    competitionId?: string,
-    formatVersion?: string,
-) => {
-    const wcaApiClient = useWcaApi();
-    const wcifParams = getWcifParams(competitionId, formatVersion);
-
-    const tnoodleApiClient = useTNoodleApi();
+    const wcaQueries = useWcaQueries();
 
     return useQuery({
-        queryKey: getWcifQueryKey(wcifParams),
-        queryFn: async ({ client, signal }) => {
-            const wcif = await wcaApiClient.getWcif(wcifParams!, { signal });
-
-            const [fmcTranslations, mbldScrambleCount] = await Promise.all([
-                tnoodleApiClient.calculateSuggestedFmcTranslations(
-                    {
-                        body: wcif.persons,
-                    },
-                    { signal },
-                ),
-                tnoodleApiClient.calculateMbldBest(
-                    {
-                        body: wcif.persons,
-                    },
-                    { signal },
-                ),
-            ]);
-
-            client.setQueryData(
-                getSuggestedFmcTranslationsKey(wcif.persons),
-                fmcTranslations,
-            );
-            client.setQueryData(
-                getBestMbldAttemptKey(wcif.persons),
-                mbldScrambleCount,
-            );
-
-            return {
-                ...wcif,
-                events: wcif.events.map((wcifEvent) => {
-                    const roundsExtended = {
-                        ...wcifEvent,
-                        rounds: wcifEvent.rounds.map((eventRound) =>
-                            setExtensionLazily(
-                                eventRound,
-                                copiesExtensionId,
-                                getDefaultCopiesExtension,
-                            ),
-                        ),
-                    };
-
-                    const fmcExtended = setExtensionLazily(
-                        roundsExtended,
-                        fmcTranslationsExtensionId,
-                        () => buildFmcExtension(fmcTranslations),
-                    );
-
-                    return {
-                        ...fmcExtended,
-                        rounds: fmcExtended.rounds.map((eventRound) =>
-                            setExtensionLazily(
-                                eventRound,
-                                mbldCubesExtensionId,
-                                () =>
-                                    buildMbldExtension(
-                                        mbldScrambleCount?.attempted ||
-                                            MBLD_DEFAULT,
-                                    ),
-                            ),
-                        ),
-                    };
-                }),
-            };
-        },
+        ...wcaQueries.getWcifOptions(wcifParams!),
         enabled: competitionId !== undefined,
-        initialData: () =>
-            competitionId === undefined ? defaultWcif : undefined,
+        initialData: defaultWcif,
         placeholderData: keepPreviousData,
     });
 };
 
 export const useFolderName = () => {
-    const { data: wcif = defaultWcif } = useCompetitionWcif();
+    const { data: wcif } = useCompetitionWcif();
     const isManualGeneration = useIsManualGeneration();
 
     const folderNameOverride = useSelector(
@@ -162,4 +127,57 @@ export const useFolderName = () => {
     );
 
     return isManualGeneration ? folderNameOverride : wcif.name;
+}
+
+export const useCompiledWcif = (): Wcif => {
+    const { data: queryWcif } = useCompetitionWcif();
+
+    const { eventOverrides, fmcLanguages = FMC_LANGUAGES_DEFAULT, mbldCubes = MBLD_DEFAULT } = useSelector(
+        (state: RootState) => state.wcifSlice,
+    );
+
+    return {
+        ...queryWcif,
+        events: queryWcif.events.map((wcifEvent) => {
+            const localEventOverrides = eventOverrides[wcifEvent.id];
+            const localNumRounds = localEventOverrides?.numRounds;
+
+            const selectedRounds = wcifEvent.rounds.slice(0, localNumRounds);
+            const localRounds = localNumRounds !== undefined ? Array.from({ length: localNumRounds }, (_, i) => wcifEvent.rounds[i] || generateDefaultRound(wcifEvent.id, i, 'a')) : selectedRounds;
+
+            const mergedEvent: WcifEvent = {
+                ...wcifEvent,
+                rounds: localRounds.map((wcifRound) => {
+                    const roundOverrides = localEventOverrides?.roundOverrides?.[wcifRound.id];
+                    const { numCopies = 1 } = roundOverrides || {};
+
+                    const configuredRound: WcifRound = {
+                        ...wcifRound,
+                        format: roundOverrides?.formatId || wcifRound.format,
+                        scrambleSetCount: roundOverrides?.scrambleSetCount || wcifRound.scrambleSetCount,
+                    };
+
+                    return setExtensionLazily(
+                        setExtensionLazily(
+                            configuredRound,
+                            copiesExtensionId,
+                            () => buildCopiesExtension(numCopies),
+                        ),
+                        mbldCubesExtensionId,
+                        () => buildMbldExtension(mbldCubes),
+                    );
+                }),
+            };
+
+            const eventWithColorScheme = setExtensionLazily(mergedEvent, colorSchemeExtensionId, () => {
+                if (localEventOverrides?.colorScheme !== undefined) {
+                    return buildColorSchemeExtension(localEventOverrides.colorScheme);
+                }
+
+                return null;
+            });
+
+            return setExtensionLazily(eventWithColorScheme, fmcTranslationsExtensionId, () => buildFmcExtension(fmcLanguages));
+        }),
+    };
 }

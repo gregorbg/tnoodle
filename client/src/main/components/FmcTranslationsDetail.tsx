@@ -1,53 +1,56 @@
 import { chunk } from "lodash";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { defaultWcif } from "../util/wcif.util";
 import { useQuery } from "@tanstack/react-query";
-import { useTNoodleApi, useTNoodleQueries } from "../api/client.ts";
+import { useTNoodleQueries } from "../api/client.ts";
 import {
-    getSuggestedFmcTranslationsKey,
     useCompetitionWcif,
     useIsGeneratingScrambles,
+    useSuggestedFmcTranslations,
 } from "../api/queries.ts";
-import { useDispatch, useSelector } from "react-redux";
-import type { RootState } from "../redux/types.ts";
+import { useDispatch } from "react-redux";
 import {
     clearFmcLanguages,
     setFmcLanguages,
     toggleFmcLanguage,
 } from "../redux/WcifSlice.ts";
+import {
+    findExtension,
+    fmcTranslationsExtensionId,
+} from "../util/extension.util.ts";
+import type { WcifEvent } from "../api/wca.schemas.ts";
 
 const TRANSLATIONS_PER_LINE = 3;
 
-const FmcTranslationsDetail = () => {
+interface FmcTranslationsDetailProps {
+    fmcWcifEvent: WcifEvent;
+}
+
+const FmcTranslationsDetail = ({ fmcWcifEvent }: FmcTranslationsDetailProps) => {
     const generatingScrambles = useIsGeneratingScrambles();
 
-    const { data: wcif = defaultWcif } = useCompetitionWcif();
+    const { data: wcif } = useCompetitionWcif();
 
     const tnoodleQueries = useTNoodleQueries();
     const { data: availableTranslations } = useQuery(
         tnoodleQueries.getFmcSheetLanguagesOptions(),
     );
 
-    const tnoodleApiClient = useTNoodleApi();
-
-    const { data: suggestedFmcTranslations } = useQuery({
-        queryKey: getSuggestedFmcTranslationsKey(wcif.persons),
-        queryFn: (options) =>
-            tnoodleApiClient.calculateSuggestedFmcTranslations(
-                { body: wcif.persons },
-                options,
-            ),
-    });
+    const { data: suggestedFmcTranslations = [] } = useSuggestedFmcTranslations(wcif);
 
     const allTranslationCodes =
         availableTranslations?.map((it) => it.code) ?? [];
-    const suggestedTranslationCodes = suggestedFmcTranslations ?? [];
 
     const [showTranslations, setShowTranslations] = useState(false);
 
-    const selectedTranslations = useSelector(
-        (state: RootState) => state.wcifSlice.fmcLanguages,
-    );
+    const selectedTranslations = useMemo<string[]>(() => {
+        return (
+            findExtension(fmcWcifEvent, fmcTranslationsExtensionId)?.data
+                ?.languageTags ||
+            suggestedFmcTranslations ||
+            []
+        );
+    }, [fmcWcifEvent, suggestedFmcTranslations]);
 
     const dispatch = useDispatch();
 
@@ -70,7 +73,7 @@ const FmcTranslationsDetail = () => {
     );
 
     const selectSuggestedTranslations = () =>
-        updateEventSelectedTranslations(suggestedTranslationCodes);
+        updateEventSelectedTranslations(suggestedFmcTranslations);
 
     const translationsDetail = () => {
         if (availableTranslations === undefined) {
@@ -157,7 +160,7 @@ const FmcTranslationsDetail = () => {
                                 >
                                     Select None
                                 </button>
-                                {suggestedTranslationCodes.length > 0 && (
+                                {suggestedFmcTranslations.length > 0 && (
                                     <button
                                         type="button"
                                         className="btn btn-primary"

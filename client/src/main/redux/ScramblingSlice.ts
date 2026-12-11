@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { getDefaultCompetitionName } from "../util/competition.name.util.ts";
 
 interface ScramblingState {
     folderName: string;
@@ -8,7 +9,7 @@ interface ScramblingState {
 }
 
 export const initialState: ScramblingState = {
-    folderName: "",
+    folderName: getDefaultCompetitionName(),
     password: "",
     scramblingProgressCurrent: {},
     scramblingProgressTarget: {},

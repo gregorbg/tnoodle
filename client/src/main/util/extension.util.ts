@@ -12,12 +12,12 @@ export const fmcTranslationsExtensionId =
 export const mbldCubesExtensionId =
     "org.worldcubeassociation.tnoodle.MultiScrambleCount";
 
-export const getDefaultCopiesExtension = () => {
+export const buildCopiesExtension = (numCopies: number) => {
     return {
         id: copiesExtensionId,
         specUrl: "",
         data: {
-            numCopies: 1,
+            numCopies,
         },
     };
 };

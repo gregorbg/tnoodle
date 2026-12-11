@@ -1,5 +1,4 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { FMC_LANGUAGE_DEFAULT, MBLD_DEFAULT } from "../constants/wca.constants.ts";
 
 interface RoundOverride {
     numCopies: number;
@@ -8,20 +7,18 @@ interface RoundOverride {
 }
 
 interface EventOverride {
-    numRounds: number;
-    colorScheme: Record<string, string>;
+    numRounds?: number;
+    colorScheme?: Record<string, string>;
     roundOverrides: Record<string, RoundOverride>;
 }
 
 interface WcifState {
-    fmcLanguages: string[];
-    mbldCubes: number;
+    fmcLanguages?: string[];
+    mbldCubes?: number;
     eventOverrides: Record<string, EventOverride>;
 }
 
 export const initialState: WcifState = {
-    fmcLanguages: [FMC_LANGUAGE_DEFAULT],
-    mbldCubes: MBLD_DEFAULT,
     eventOverrides: {},
 };
 
@@ -121,8 +118,8 @@ export const wcifSlice = createSlice({
             action: PayloadAction<{ iso: string; include: boolean }>,
         ) => {
             state.fmcLanguages = action.payload.include
-                ? [...new Set([...state.fmcLanguages, action.payload.iso])]
-                : state.fmcLanguages.filter(
+                ? [...new Set([...(state.fmcLanguages || []), action.payload.iso])]
+                : state.fmcLanguages?.filter(
                       (item) => item !== action.payload.iso,
                   );
         },

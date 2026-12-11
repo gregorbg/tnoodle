@@ -1,13 +1,7 @@
 import {
     getDefaultCompetitionName,
 } from "./competition.name.util";
-import {
-    buildMbldExtension,
-    getDefaultCopiesExtension,
-} from "./extension.util.ts";
-import type { Wcif, WcifEvent } from "../api/wca.schemas.ts";
-import { MBLD_DEFAULT } from "../constants/wca.constants.ts";
-import type { WcaEvent } from "../api/tnoodle.schemas.ts";
+import type { Wcif, WcifEvent, WcifRound } from "../api/wca.schemas.ts";
 
 // Add 1 round of 3x3x3
 const default333: WcifEvent = {
@@ -17,7 +11,7 @@ const default333: WcifEvent = {
             format: "a",
             id: "333-r1",
             scrambleSetCount: 1,
-            extensions: [getDefaultCopiesExtension()],
+            extensions: [],
         },
     ],
     extensions: [],
@@ -37,15 +31,19 @@ export const defaultWcif: Wcif = {
     extensions: [],
 };
 
-export const generateDefaultRound = (wcaEvent: WcaEvent, numZeroBased: number) => {
-    const extensions = wcaEvent.is_multiple_blindfolded
-        ? [getDefaultCopiesExtension(), buildMbldExtension(MBLD_DEFAULT)]
-        : [getDefaultCopiesExtension()];
-
+export const generateDefaultEvent = (eventId: string): WcifEvent => {
     return {
-        id: wcaEvent.id + "-r" + (numZeroBased + 1),
-        format: wcaEvent.format_ids[0],
+        id: eventId,
+        rounds: [],
+        extensions: [],
+    };
+};
+
+export const generateDefaultRound = (eventId: string, numZeroBased: number, formatId: string): WcifRound => {
+    return {
+        id: eventId + "-r" + (numZeroBased + 1),
+        format: formatId,
         scrambleSetCount: 1,
-        extensions,
+        extensions: [],
     };
 };

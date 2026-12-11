@@ -4,4 +4,4 @@ export const MAX_WCA_ROUNDS = 4;
 export const MBLD_MIN = 2;
 export const MBLD_DEFAULT = 35;
 
-export const FMC_LANGUAGE_DEFAULT = 'en';
+export const FMC_LANGUAGES_DEFAULT = ['en'];
