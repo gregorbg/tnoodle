@@ -5,12 +5,13 @@ import logo from "../assets/tnoodle_logo.svg";
 import type RootState from "../model/RootState";
 import {
     setCompetitionId,
+    setIsUsingStaging,
     setShowColorPicker,
 } from "../redux/ScramblerSlice.ts";
 import { getDefaultCompetitionName } from "../util/competition.name.util";
 import {
     deleteParameter,
-    getQueryParameter,
+    getQueryParameter, hasQueryParameter,
     setQueryParameter,
 } from "../util/query.param.util";
 import { defaultWcif } from "../util/wcif.util";
@@ -28,6 +29,9 @@ import {
 const SideBar = () => {
     const showColorPicker = useSelector(
         (state: RootState) => state.scramblerSlice.showColorPicker,
+    );
+    const isUsingStaging = useSelector(
+        (state: RootState) => state.scramblerSlice.isUsingStaging,
     );
 
     const generatingScrambles = useIsGeneratingScrambles();
@@ -129,6 +133,13 @@ const SideBar = () => {
         [dispatch],
     );
 
+    const hasStagingParameter = hasQueryParameter("staging");
+
+    const toggleStagingLogin = (shouldUseStaging: boolean) => {
+        dispatch(setIsUsingStaging(shouldUseStaging));
+        setQueryParameter("staging", shouldUseStaging.toString());
+    }
+
     const logInButton = () => {
         return (
             <div className="vstack gap-2">
@@ -182,20 +193,40 @@ const SideBar = () => {
     };
 
     const settingsArea = () => (
-        <div className="form-check form-switch text-white">
-            <input
-                type="checkbox"
-                role="switch"
-                className="form-check-input"
-                id="colorPicker"
-                disabled={generatingScrambles}
-                checked={showColorPicker}
-                onChange={(e) => dispatch(setShowColorPicker(e.target.checked))}
-            />
-            <label className="form-check-label" htmlFor="colorPicker">
-                Show color scheme pickers
-            </label>
-        </div>
+        <>
+            <div className="form-check form-switch text-white">
+                <input
+                    type="checkbox"
+                    role="switch"
+                    className="form-check-input"
+                    id="colorPicker"
+                    disabled={generatingScrambles}
+                    checked={showColorPicker}
+                    onChange={(e) =>
+                        dispatch(setShowColorPicker(e.target.checked))
+                    }
+                />
+                <label className="form-check-label" htmlFor="colorPicker">
+                    Show color scheme pickers
+                </label>
+            </div>
+            {hasStagingParameter && (
+                <div className="form-check form-switch text-white">
+                    <input
+                        type="checkbox"
+                        role="switch"
+                        className="form-check-input"
+                        id="stagingToggle"
+                        disabled={generatingScrambles}
+                        checked={isUsingStaging}
+                        onChange={(e) => toggleStagingLogin(e.target.checked)}
+                    />
+                    <label className="form-check-label" htmlFor="stagingToggle">
+                        Log in via Staging
+                    </label>
+                </div>
+            )}
+        </>
     );
 
     return (
