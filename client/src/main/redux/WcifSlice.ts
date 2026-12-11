@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { setCompetitionId } from "./SidebarSlice.ts";
 
 interface RoundOverride {
     numCopies: number;
@@ -129,6 +130,14 @@ export const wcifSlice = createSlice({
         setMbldCubes: (state, action: PayloadAction<number>) => {
             state.mbldCubes = action.payload;
         },
+    },
+    // flush all custom overrides upon changing the competition
+    extraReducers: (builder) => {
+        builder.addCase(setCompetitionId, (state) => {
+            state.fmcLanguages = undefined;
+            state.mbldCubes = undefined;
+            state.eventOverrides = {};
+        })
     },
 });
 
