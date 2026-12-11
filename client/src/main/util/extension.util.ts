@@ -40,7 +40,9 @@ export const buildMbldExtension = (scramblesCount: number) => {
     };
 };
 
-export const buildColorSchemeExtension = (colorScheme: Record<string, string>) => {
+export const buildColorSchemeExtension = (
+    colorScheme: Record<string, string>,
+) => {
     return {
         id: colorSchemeExtensionId,
         specUrl: "",
@@ -55,7 +57,9 @@ interface FrontendVersionInfo {
     isAllowedVersion: boolean;
 }
 
-export const buildFrontendStatusExtension = (frontendVersionInfo: FrontendVersionInfo) => {
+export const buildFrontendStatusExtension = (
+    frontendVersionInfo: FrontendVersionInfo,
+) => {
     return {
         id: frontendStatusExtensionId,
         specUrl: "",

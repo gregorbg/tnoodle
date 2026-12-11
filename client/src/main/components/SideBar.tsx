@@ -135,7 +135,7 @@ const SideBar = () => {
     const toggleStagingLogin = (shouldUseStaging: boolean) => {
         dispatch(setIsUsingStaging(shouldUseStaging));
         setQueryParameter("staging", shouldUseStaging.toString());
-    }
+    };
 
     const logInButton = () => {
         return (

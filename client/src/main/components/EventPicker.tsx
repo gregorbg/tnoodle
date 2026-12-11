@@ -55,7 +55,9 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
 
     const tnoodleQueries = useTNoodleQueries();
 
-    const { data: wcaFormats } = useQuery(tnoodleQueries.getWcaFormatsOptions());
+    const { data: wcaFormats } = useQuery(
+        tnoodleQueries.getWcaFormatsOptions(),
+    );
     const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
 
     const { data: defaultColorScheme } = useQuery({
@@ -180,7 +182,9 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
 
     const updateForeignColorScheme = (wcaEvent: WcaEvent) => {
         if (colorScheme !== undefined) {
-            dispatch(setEventColorScheme({ eventId: wcaEvent.id, colorScheme }));
+            dispatch(
+                setEventColorScheme({ eventId: wcaEvent.id, colorScheme }),
+            );
         }
     };
 
@@ -318,7 +322,8 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
         return (
             <tbody>
                 {wcifEvent.rounds.map((wcifRound, i) => {
-                    const copies = findExtension(wcifRound, copiesExtensionId)?.data.numCopies as number;
+                    const copies = findExtension(wcifRound, copiesExtensionId)
+                        ?.data.numCopies as number;
 
                     return (
                         <tr key={wcifRound.id}>
@@ -491,7 +496,9 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
                             className="form-select"
                             value={wcifEvent.rounds.length}
                             onChange={(evt) =>
-                                handleNumberOfRoundsChange(Number(evt.target.value))
+                                handleNumberOfRoundsChange(
+                                    Number(evt.target.value),
+                                )
                             }
                             disabled={isUiLocked}
                         >

@@ -6,7 +6,7 @@ export const getQueryParameter = (name: string) => {
 export const hasQueryParameter = (name: string) => {
     let params = new URLSearchParams(window.location.search);
     return params.has(name);
-}
+};
 
 export const setQueryParameter = (name: string, value: string | number) => {
     let searchParams = new URLSearchParams(window.location.search);

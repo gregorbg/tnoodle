@@ -59,10 +59,9 @@ const EventPickerTable = () => {
                 return (
                     <div className="row p-0" key={i}>
                         {chunk.map((wcifEvent) => {
-                            const wcaEvent =
-                                wcaEvents.find(
-                                    (item) => item.id === wcifEvent.id,
-                                );
+                            const wcaEvent = wcaEvents.find(
+                                (item) => item.id === wcifEvent.id,
+                            );
 
                             if (wcaEvent === undefined) {
                                 return null;

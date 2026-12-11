@@ -33,8 +33,5 @@ export const sidebarSlice = createSlice({
     },
 });
 
-export const {
-    setCompetitionId,
-    setShowColorPicker,
-    setIsUsingStaging,
-} = sidebarSlice.actions;
+export const { setCompetitionId, setShowColorPicker, setIsUsingStaging } =
+    sidebarSlice.actions;

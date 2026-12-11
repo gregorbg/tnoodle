@@ -17,7 +17,9 @@ describe("competition name", () => {
     });
 
     it("renames the competition when edited", async () => {
-        const { queryClient, user } = await renderWithProviders(<EntryInterface />);
+        const { queryClient, user } = await renderWithProviders(
+            <EntryInterface />,
+        );
 
         await replaceValue(
             user,

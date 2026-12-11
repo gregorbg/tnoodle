@@ -119,7 +119,12 @@ export const wcifSlice = createSlice({
             action: PayloadAction<{ iso: string; include: boolean }>,
         ) => {
             state.fmcLanguages = action.payload.include
-                ? [...new Set([...(state.fmcLanguages || []), action.payload.iso])]
+                ? [
+                      ...new Set([
+                          ...(state.fmcLanguages || []),
+                          action.payload.iso,
+                      ]),
+                  ]
                 : state.fmcLanguages?.filter(
                       (item) => item !== action.payload.iso,
                   );
@@ -137,7 +142,7 @@ export const wcifSlice = createSlice({
             state.fmcLanguages = undefined;
             state.mbldCubes = undefined;
             state.eventOverrides = {};
-        })
+        });
     },
 });
 

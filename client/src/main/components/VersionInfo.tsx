@@ -8,7 +8,8 @@ const VersionInfo = () => {
     const { data: tnoodleVersionInfo } = useTNoodleVersionInfo();
     const { data: wcaVersionInfo } = useWcaVersionInfo();
 
-    const { runningVersion, signatureValid, versionAllowed } = useVersionStatus();
+    const { runningVersion, signatureValid, versionAllowed } =
+        useVersionStatus();
 
     // We cannot analyze TNoodle version here. We do not bother the user.
     if (!tnoodleVersionInfo || !wcaVersionInfo) {

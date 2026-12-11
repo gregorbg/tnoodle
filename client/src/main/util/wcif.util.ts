@@ -1,6 +1,4 @@
-import {
-    getDefaultCompetitionName,
-} from "./competition.name.util";
+import { getDefaultCompetitionName } from "./competition.name.util";
 import type { Wcif, WcifEvent, WcifRound } from "../api/wca.schemas.ts";
 
 // Add 1 round of 3x3x3
@@ -39,7 +37,11 @@ export const generateDefaultEvent = (eventId: string): WcifEvent => {
     };
 };
 
-export const generateDefaultRound = (eventId: string, numZeroBased: number, formatId: string): WcifRound => {
+export const generateDefaultRound = (
+    eventId: string,
+    numZeroBased: number,
+    formatId: string,
+): WcifRound => {
     return {
         id: eventId + "-r" + (numZeroBased + 1),
         format: formatId,

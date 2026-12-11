@@ -19,7 +19,7 @@ const MbldDetail = ({ mbldWcifEvent }: MbldDetailProps) => {
     const generatingScrambles = useIsGeneratingScrambles();
 
     const { data: wcif = defaultWcif } = useCompetitionWcif();
-    const { data: bestMbldAttempt } = useBestMbldAttempt(wcif)
+    const { data: bestMbldAttempt } = useBestMbldAttempt(wcif);
 
     const mbldCubes = useMemo(() => {
         return (

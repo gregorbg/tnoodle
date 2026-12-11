@@ -26,7 +26,9 @@ interface FmcTranslationsDetailProps {
     fmcWcifEvent: WcifEvent;
 }
 
-const FmcTranslationsDetail = ({ fmcWcifEvent }: FmcTranslationsDetailProps) => {
+const FmcTranslationsDetail = ({
+    fmcWcifEvent,
+}: FmcTranslationsDetailProps) => {
     const generatingScrambles = useIsGeneratingScrambles();
 
     const { data: wcif = defaultWcif } = useCompetitionWcif();
@@ -36,7 +38,8 @@ const FmcTranslationsDetail = ({ fmcWcifEvent }: FmcTranslationsDetailProps) => 
         tnoodleQueries.getFmcSheetLanguagesOptions(),
     );
 
-    const { data: suggestedFmcTranslations = [] } = useSuggestedFmcTranslations(wcif);
+    const { data: suggestedFmcTranslations = [] } =
+        useSuggestedFmcTranslations(wcif);
 
     const allTranslationCodes =
         availableTranslations?.map((it) => it.code) ?? [];
@@ -60,9 +63,12 @@ const FmcTranslationsDetail = ({ fmcWcifEvent }: FmcTranslationsDetailProps) => 
         [dispatch],
     );
 
-    const handleTranslation = useCallback((iso: string, isChecked: boolean) => {
-        dispatch(toggleFmcLanguage({ iso, include: isChecked }));
-    }, [dispatch]);
+    const handleTranslation = useCallback(
+        (iso: string, isChecked: boolean) => {
+            dispatch(toggleFmcLanguage({ iso, include: isChecked }));
+        },
+        [dispatch],
+    );
 
     const handleSelectAllTranslations = () =>
         updateEventSelectedTranslations(allTranslationCodes);
