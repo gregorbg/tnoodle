@@ -2,12 +2,12 @@ import { type FormEvent, useMemo, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { ScrambleClient } from "../api/tnoodle.socket";
 import { isUsingStaging } from "../api/wca.oidc";
-import type RootState from "../model/RootState";
+import type { RootState } from "../redux/types.ts";
 import {
     resetScramblingProgressCurrent,
     setScramblingProgressCurrentEvent,
     setScramblingProgressTarget,
-} from "../redux/ScramblerSlice.ts";
+} from "../redux/ScramblingSlice.ts";
 import EntryInterface from "./EntryInterface";
 import EventPickerTable from "./EventPickerTable";
 import Interceptor from "./Interceptor";
@@ -28,7 +28,7 @@ import {
 
 const Main = () => {
     const password = useSelector(
-        (state: RootState) => state.scramblerSlice.password,
+        (state: RootState) => state.scramblingSlice.password,
     );
 
     const { data: wcif = defaultWcif } = useCompetitionWcif();

@@ -1,32 +1,25 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-interface ScramblerState {
-    competitionId?: string;
+interface ScramblingState {
+    folderName: string;
     password: string;
     scramblingProgressCurrent: Record<string, number>;
     scramblingProgressTarget: Record<string, number>;
-    showColorPicker: boolean;
-    isUsingStaging: boolean;
 }
 
-export const initialState: ScramblerState = {
-    competitionId: undefined,
+export const initialState: ScramblingState = {
+    folderName: "",
     password: "",
     scramblingProgressCurrent: {},
     scramblingProgressTarget: {},
-    showColorPicker: true,
-    isUsingStaging: false,
 };
 
-export const scramblerSlice = createSlice({
+export const scramblingSlice = createSlice({
     name: "scramblingSlice",
     initialState,
     reducers: {
-        setCompetitionId: (
-            state,
-            action: PayloadAction<string | undefined>,
-        ) => {
-            state.competitionId = action.payload;
+        setFolderName: (state, action: PayloadAction<string>) => {
+            state.folderName = action.payload;
         },
         setPassword: (state, action: PayloadAction<string>) => {
             state.password = action.payload;
@@ -47,21 +40,13 @@ export const scramblerSlice = createSlice({
         ) => {
             state.scramblingProgressTarget = action.payload;
         },
-        setShowColorPicker: (state, action: PayloadAction<boolean>) => {
-            state.showColorPicker = action.payload;
-        },
-        setIsUsingStaging: (state, action: PayloadAction<boolean>) => {
-            state.isUsingStaging = action.payload;
-        },
     },
 });
 
 export const {
-    setCompetitionId,
+    setFolderName,
     setPassword,
     resetScramblingProgressCurrent,
     setScramblingProgressCurrentEvent,
     setScramblingProgressTarget,
-    setShowColorPicker,
-    setIsUsingStaging,
-} = scramblerSlice.actions;
+} = scramblingSlice.actions;

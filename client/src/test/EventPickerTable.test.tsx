@@ -7,7 +7,7 @@ import { defaultWcif } from "../main/util/wcif.util";
 import { eventsWithNames, mockCompetitions } from "./mock/wcif.mock.ts";
 import { renderWithProviders } from "./util/render";
 import { getWcaOrigin } from "../main/api/wca.oidc";
-import { setCompetitionId } from "../main/redux/ScramblerSlice.ts";
+import { setCompetitionId } from "../main/redux/SidebarSlice.ts";
 
 const competitionStore = (wcif: Wcif) => {
     const store = createStore();

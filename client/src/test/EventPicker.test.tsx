@@ -4,7 +4,7 @@ import {
     setCompetitionId,
     setScramblingProgressCurrentEvent,
     setScramblingProgressTarget,
-} from "../main/redux/ScramblerSlice.ts";
+} from "../main/redux/SidebarSlice.ts";
 import { createStore } from "../main/redux/Store";
 import { getCopies, getMbldCubesCount, getRounds } from "./util/wcif.test.util";
 import { renderWithProviders, replaceValue } from "./util/render";

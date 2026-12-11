@@ -1,7 +1,7 @@
 import { chunk } from "lodash";
 import { useSelector } from "react-redux";
 import { getWcaOrigin } from "../api/wca.oidc";
-import type RootState from "../model/RootState";
+import type { RootState } from "../redux/types";
 import EventPicker from "./EventPicker";
 import type { WcaEvent } from "../api/tnoodle.schemas";
 import { MBLD_DEFAULT } from "../constants/wca.constants";
@@ -15,7 +15,7 @@ const EVENTS_PER_LINE = 2;
 
 const EventPickerTable = () => {
     const competitionId = useSelector(
-        (state: RootState) => state.scramblerSlice.competitionId,
+        (state: RootState) => state.sidebarSlice.competitionId,
     );
 
     const { data: wcif = defaultWcif } = useCompetitionWcif();

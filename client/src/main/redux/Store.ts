@@ -1,23 +1,16 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { initialState, scramblerSlice } from "./ScramblerSlice.ts";
-import { getQueryParameter } from "../util/query.param.util.ts";
-import { isUsingStaging } from "../api/wca.oidc.ts";
+import { sidebarSlice } from "./SidebarSlice.ts";
+import { scramblingSlice } from "./ScramblingSlice.ts";
+import { wcifSlice } from "./WcifSlice.ts";
 
 export const createStore = () =>
     configureStore({
         reducer: {
-            scramblerSlice: scramblerSlice.reducer,
-        },
-        preloadedState: {
-            scramblerSlice: {
-                ...initialState,
-                competitionId: getQueryParameter("competitionId") ?? undefined,
-                isUsingStaging: isUsingStaging(),
-            },
+            sidebarSlice: sidebarSlice.reducer,
+            scramblingSlice: scramblingSlice.reducer,
+            wcifSlice: wcifSlice.reducer,
         },
     });
-
-export type AppStore = ReturnType<typeof createStore>;
 
 const store = createStore();
 

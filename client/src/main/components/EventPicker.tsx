@@ -1,7 +1,7 @@
 import { OverlayTrigger, ProgressBar, Tooltip } from "react-bootstrap";
 import { useSelector } from "react-redux";
 import { MAX_WCA_ROUNDS, MBLD_DEFAULT } from "../constants/wca.constants";
-import type RootState from "../model/RootState";
+import type { RootState } from "../redux/types.ts";
 import type { WcaEvent } from "../api/tnoodle.schemas";
 import type { WcifEvent, WcifRound } from "../api/wca.schemas";
 import {
@@ -38,13 +38,13 @@ interface EventPickerProps {
 
 const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
     const scramblingProgressCurrent = useSelector(
-        (state: RootState) => state.scramblerSlice.scramblingProgressCurrent,
+        (state: RootState) => state.scramblingSlice.scramblingProgressCurrent,
     );
     const scramblingProgressTarget = useSelector(
-        (state: RootState) => state.scramblerSlice.scramblingProgressTarget,
+        (state: RootState) => state.scramblingSlice.scramblingProgressTarget,
     );
     const showColorPicker = useSelector(
-        (state: RootState) => state.scramblerSlice.showColorPicker,
+        (state: RootState) => state.sidebarSlice.showColorPicker,
     );
 
     const { data: wcif = defaultWcif } = useCompetitionWcif();

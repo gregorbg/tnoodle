@@ -1,7 +1,6 @@
 import type { GetWcifVariables, Wcif, WcifEvent, WcifPerson } from "./wca.ts";
 import { defaultId, defaultWcif } from "../util/wcif.util.ts";
 import { useSelector } from "react-redux";
-import type RootState from "../model/RootState.ts";
 import { useTNoodleApi, useTNoodleQueries, useWcaApi } from "./client.ts";
 import {
     keepPreviousData,
@@ -23,6 +22,7 @@ import { MBLD_DEFAULT } from "../constants/wca.constants.ts";
 import { useCallback, useMemo } from "react";
 import { competitionName2Id } from "../util/competition.name.util.ts";
 import type { Extension } from "../model/Extension.ts";
+import type { RootState } from "../redux/types.ts";
 
 const getWcifParams = (
     competitionId?: string,
@@ -41,7 +41,7 @@ const getWcifParams = (
 
 export const useIsManualGeneration = () => {
     const competitionId = useSelector(
-        (state: RootState) => state.scramblerSlice.competitionId,
+        (state: RootState) => state.sidebarSlice.competitionId,
     );
 
     return competitionId === undefined || competitionId === defaultId;
@@ -64,7 +64,7 @@ export const getBestMbldAttemptKey = (persons: WcifPerson[]) =>
 
 export const useCompetitionWcif = () => {
     const competitionId = useSelector(
-        (state: RootState) => state.scramblerSlice.competitionId,
+        (state: RootState) => state.sidebarSlice.competitionId,
     );
 
     const tnoodleQueries = useTNoodleQueries();

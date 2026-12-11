@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import EntryInterface from "../main/components/EntryInterface";
-import { setCompetitionId } from "../main/redux/ScramblerSlice.ts";
+import { setCompetitionId } from "../main/redux/SidebarSlice.ts";
 import { createStore } from "../main/redux/Store";
 import { renderWithProviders, replaceValue } from "./util/render";
 import type { Wcif } from "../main/api/wca.schemas.ts";

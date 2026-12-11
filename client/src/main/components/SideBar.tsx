@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Collapse, Spinner } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import logo from "../assets/tnoodle_logo.svg";
-import type RootState from "../model/RootState";
+import type { RootState } from "../redux/types.ts";
 import {
     setCompetitionId,
     setIsUsingStaging,
     setShowColorPicker,
-} from "../redux/ScramblerSlice.ts";
+} from "../redux/SidebarSlice.ts";
 import { getDefaultCompetitionName } from "../util/competition.name.util";
 import {
     deleteParameter,
@@ -28,10 +28,10 @@ import {
 
 const SideBar = () => {
     const showColorPicker = useSelector(
-        (state: RootState) => state.scramblerSlice.showColorPicker,
+        (state: RootState) => state.sidebarSlice.showColorPicker,
     );
     const isUsingStaging = useSelector(
-        (state: RootState) => state.scramblerSlice.isUsingStaging,
+        (state: RootState) => state.sidebarSlice.isUsingStaging,
     );
 
     const generatingScrambles = useIsGeneratingScrambles();
