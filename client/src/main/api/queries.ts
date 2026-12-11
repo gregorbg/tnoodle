@@ -1,4 +1,4 @@
-import type { GetWcifVariables, Wcif, WcifEvent, WcifPerson } from "./wca.ts";
+import type { GetWcifVariables, WcifPerson } from "./wca.ts";
 import { defaultId, defaultWcif } from "../util/wcif.util.ts";
 import { useSelector } from "react-redux";
 import { useTNoodleApi, useTNoodleQueries, useWcaApi } from "./client.ts";
@@ -6,7 +6,6 @@ import {
     keepPreviousData,
     useIsMutating,
     useQuery,
-    useQueryClient,
 } from "@tanstack/react-query";
 import { getWcifQueryKey } from "./wca.tanstack.ts";
 import {
@@ -19,9 +18,6 @@ import {
     setExtensionLazily,
 } from "../util/extension.util.ts";
 import { MBLD_DEFAULT } from "../constants/wca.constants.ts";
-import { useCallback, useMemo } from "react";
-import { competitionName2Id } from "../util/competition.name.util.ts";
-import type { Extension } from "../model/Extension.ts";
 import type { RootState } from "../redux/types.ts";
 
 const getWcifParams = (
@@ -75,7 +71,7 @@ export const useCompetitionWcif = () => {
     return useCompetitionWcifQuery(competitionId, backendFormatVersion);
 };
 
-export const useCompetitionWcifQuery = (
+const useCompetitionWcifQuery = (
     competitionId?: string,
     formatVersion?: string,
 ) => {
@@ -157,83 +153,13 @@ export const useCompetitionWcifQuery = (
     });
 };
 
-const useCompetitionWcifDispatch = (
-    competitionId?: string,
-    formatVersion?: string,
-) => {
-    const queryClient = useQueryClient();
+export const useFolderName = () => {
+    const { data: wcif = defaultWcif } = useCompetitionWcif();
+    const isManualGeneration = useIsManualGeneration();
 
-    const wcifParams = useMemo(() => {
-        return getWcifParams(competitionId, formatVersion);
-    }, [competitionId, formatVersion]);
-
-    return useCallback(
-        (updater: (wcif: Wcif) => Wcif) => {
-            return queryClient.setQueryData(
-                getWcifQueryKey(wcifParams),
-                (wcif: Wcif) => ({
-                    ...wcif,
-                    ...updater(wcif),
-                }),
-            );
-        },
-        [queryClient, wcifParams],
+    const folderNameOverride = useSelector(
+        (state: RootState) => state.scramblingSlice.folderName,
     );
-};
 
-export const useSetCompetitionName = (wcif: Wcif) => {
-    const dispatch = useCompetitionWcifDispatch(wcif.id, wcif.formatVersion);
-
-    return useCallback(
-        (name: string) => {
-            return dispatch((wcif) => ({
-                ...wcif,
-                name,
-                shortName: name,
-                id: competitionName2Id(name),
-            }));
-        },
-        [dispatch],
-    );
-};
-
-export const useSetWcifEvent = (wcif: Wcif) => {
-    const dispatch = useCompetitionWcifDispatch(wcif.id, wcif.formatVersion);
-
-    return useCallback(
-        (event: WcifEvent) => {
-            return dispatch((wcif) => ({
-                ...wcif,
-                events: [
-                    ...wcif.events.filter(
-                        (wcaEvent) => wcaEvent.id !== event.id,
-                    ),
-                    event,
-                ],
-            }));
-        },
-        [dispatch],
-    );
-};
-
-export const useSetEventExtension = (wcif: Wcif) => {
-    const setWcifEvent = useSetWcifEvent(wcif);
-
-    return useCallback(
-        <T extends WcifEvent>(
-            extendable: T,
-            extensionId: string,
-            buildExtension: () => Extension | null,
-            middleware: (ext: T) => T = (ext) => ext,
-        ) => {
-            const updatedExtension = setExtensionLazily(
-                extendable,
-                extensionId,
-                buildExtension,
-            );
-
-            return setWcifEvent(middleware(updatedExtension));
-        },
-        [setWcifEvent],
-    );
-};
+    return isManualGeneration ? folderNameOverride : wcif.name;
+}

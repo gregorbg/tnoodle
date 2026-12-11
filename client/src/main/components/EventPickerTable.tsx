@@ -1,7 +1,5 @@
 import { chunk } from "lodash";
-import { useSelector } from "react-redux";
 import { getWcaOrigin } from "../api/wca.oidc";
-import type { RootState } from "../redux/types";
 import EventPicker from "./EventPicker";
 import type { WcaEvent } from "../api/tnoodle.schemas";
 import { MBLD_DEFAULT } from "../constants/wca.constants";
@@ -9,16 +7,14 @@ import { useTNoodleQueries } from "../api/client.ts";
 import { useQuery } from "@tanstack/react-query";
 import { buildMbldExtension } from "../util/extension.util.ts";
 import { defaultWcif } from "../util/wcif.util.ts";
-import { useCompetitionWcif } from "../api/queries.ts";
+import { useCompetitionWcif, useIsManualGeneration } from "../api/queries.ts";
 
 const EVENTS_PER_LINE = 2;
 
 const EventPickerTable = () => {
-    const competitionId = useSelector(
-        (state: RootState) => state.sidebarSlice.competitionId,
-    );
-
     const { data: wcif = defaultWcif } = useCompetitionWcif();
+
+    const isManualGeneration = useIsManualGeneration();
 
     const tnoodleQueries = useTNoodleQueries();
     const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
@@ -36,7 +32,7 @@ const EventPickerTable = () => {
     };
 
     const maybeShowEditWarning = () => {
-        if (competitionId === undefined) {
+        if (isManualGeneration) {
             return;
         }
 
@@ -72,13 +68,13 @@ const EventPickerTable = () => {
     }
 
     // This filters events to show only those in the competition.
-    let filteredEvents = wcaEvents.filter(
+    const filteredEvents = wcaEvents.filter(
         (wcaEvent) =>
-            competitionId === undefined ||
+            isManualGeneration ||
             wcif.events.find((item) => item.id === wcaEvent.id),
     );
 
-    let eventChunks = chunk(filteredEvents, EVENTS_PER_LINE);
+    const eventChunks = chunk(filteredEvents, EVENTS_PER_LINE);
 
     return (
         <div className="container-fluid mt-2">

@@ -1,24 +1,125 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { FMC_LANGUAGE_DEFAULT, MBLD_DEFAULT } from "../constants/wca.constants.ts";
 
+interface RoundOverride {
+    numCopies: number;
+    formatId: string;
+    scrambleSetCount: number;
+}
+
+interface EventOverride {
+    numRounds: number;
+    colorScheme: Record<string, string>;
+    roundOverrides: Record<string, RoundOverride>;
+}
+
 interface WcifState {
     fmcLanguages: string[];
     mbldCubes: number;
+    eventOverrides: Record<string, EventOverride>;
 }
 
 export const initialState: WcifState = {
     fmcLanguages: [FMC_LANGUAGE_DEFAULT],
     mbldCubes: MBLD_DEFAULT,
+    eventOverrides: {},
 };
 
 export const wcifSlice = createSlice({
     name: "wcifSlice",
     initialState,
     reducers: {
+        setRoundNumberOfCopies: (
+            state,
+            action: PayloadAction<{
+                eventId: string;
+                roundId: string;
+                numCopies: number;
+            }>,
+        ) => {
+            state.eventOverrides[action.payload.eventId] = {
+                ...state.eventOverrides[action.payload.eventId],
+                roundOverrides: {
+                    ...state.eventOverrides[action.payload.eventId]
+                        ?.roundOverrides,
+                    [action.payload.roundId]: {
+                        ...state.eventOverrides[action.payload.eventId]
+                            ?.roundOverrides?.[action.payload.roundId],
+                        numCopies: action.payload.numCopies,
+                    },
+                },
+            };
+        },
+        setRoundFormatId: (
+            state,
+            action: PayloadAction<{
+                eventId: string;
+                roundId: string;
+                formatId: string;
+            }>,
+        ) => {
+            state.eventOverrides[action.payload.eventId] = {
+                ...state.eventOverrides[action.payload.eventId],
+                roundOverrides: {
+                    ...state.eventOverrides[action.payload.eventId]
+                        ?.roundOverrides,
+                    [action.payload.roundId]: {
+                        ...state.eventOverrides[action.payload.eventId]
+                            ?.roundOverrides?.[action.payload.roundId],
+                        formatId: action.payload.formatId,
+                    },
+                },
+            };
+        },
+        setRoundScrambleSetCount: (
+            state,
+            action: PayloadAction<{
+                eventId: string;
+                roundId: string;
+                scrambleSetCount: number;
+            }>,
+        ) => {
+            state.eventOverrides[action.payload.eventId] = {
+                ...state.eventOverrides[action.payload.eventId],
+                roundOverrides: {
+                    ...state.eventOverrides[action.payload.eventId]
+                        ?.roundOverrides,
+                    [action.payload.roundId]: {
+                        ...state.eventOverrides[action.payload.eventId]
+                            ?.roundOverrides?.[action.payload.roundId],
+                        scrambleSetCount: action.payload.scrambleSetCount,
+                    },
+                },
+            };
+        },
+        setEventNumberOfRounds: (
+            state,
+            action: PayloadAction<{ eventId: string; numRounds: number }>,
+        ) => {
+            state.eventOverrides[action.payload.eventId] = {
+                ...state.eventOverrides[action.payload.eventId],
+                numRounds: action.payload.numRounds,
+            };
+        },
+        setEventColorScheme: (
+            state,
+            action: PayloadAction<{
+                eventId: string;
+                colorScheme: Record<string, string>;
+            }>,
+        ) => {
+            state.eventOverrides[action.payload.eventId] = {
+                ...state.eventOverrides[action.payload.eventId],
+                colorScheme: action.payload.colorScheme,
+            };
+        },
         setFmcLanguages: (state, action: PayloadAction<string[]>) => {
             state.fmcLanguages = action.payload;
         },
-        toggleFmcLanguage: (state, action: PayloadAction<{ iso: string, include: boolean }>) => {
+        toggleFmcLanguage: (
+            state,
+            action: PayloadAction<{ iso: string; include: boolean }>,
+        ) => {
             state.fmcLanguages = action.payload.include
                 ? [...new Set([...state.fmcLanguages, action.payload.iso])]
                 : state.fmcLanguages.filter(
@@ -35,6 +136,11 @@ export const wcifSlice = createSlice({
 });
 
 export const {
+    setRoundNumberOfCopies,
+    setRoundFormatId,
+    setRoundScrambleSetCount,
+    setEventNumberOfRounds,
+    setEventColorScheme,
     setFmcLanguages,
     toggleFmcLanguage,
     clearFmcLanguages,

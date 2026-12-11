@@ -19,7 +19,7 @@ import { frontendStatusExtensionId } from "../util/extension.util.ts";
 import { defaultWcif } from "../util/wcif.util.ts";
 import type { Wcif } from "../api/wca.schemas.ts";
 import { useMutation } from "@tanstack/react-query";
-import _ from "lodash";
+import { isEqual } from "lodash";
 import {
     SCRAMBLING_MUTATION_KEY,
     useCompetitionWcif,
@@ -83,7 +83,7 @@ const Main = () => {
     const inputsChanged = useMemo(
         () =>
             variables?.submitPassword !== password ||
-            !_.isEqual(variables?.submitWcif, wcif),
+            !isEqual(variables?.submitWcif, wcif),
         [wcif, password, variables],
     );
 

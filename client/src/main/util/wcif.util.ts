@@ -1,30 +1,13 @@
 import {
-    competitionName2Id,
     getDefaultCompetitionName,
 } from "./competition.name.util";
 import {
-    keepPreviousData,
-    useQuery,
-    useQueryClient,
-} from "@tanstack/react-query";
-import { getWcifQueryKey } from "../api/wca.tanstack.ts";
-import {
-    buildFmcExtension,
     buildMbldExtension,
-    copiesExtensionId,
-    fmcTranslationsExtensionId,
     getDefaultCopiesExtension,
-    mbldCubesExtensionId,
-    setExtensionLazily,
 } from "./extension.util.ts";
-import { useCallback, useMemo } from "react";
-import type { Wcif, WcifEvent, WcifPerson } from "../api/wca.schemas.ts";
-import { useTNoodleApi, useTNoodleQueries, useWcaApi } from "../api/client.ts";
-import type { GetWcifVariables } from "../api/wca.ts";
-import type { Extension } from "../model/Extension.ts";
-import { useSelector } from "react-redux";
-import type RootState from "../model/RootState.ts";
+import type { Wcif, WcifEvent } from "../api/wca.schemas.ts";
 import { MBLD_DEFAULT } from "../constants/wca.constants.ts";
+import type { WcaEvent } from "../api/tnoodle.schemas.ts";
 
 // Add 1 round of 3x3x3
 const default333: WcifEvent = {
@@ -52,4 +35,17 @@ export const defaultWcif: Wcif = {
     persons: [],
     schedule: { numberOfDays: 0, venues: [] },
     extensions: [],
+};
+
+export const generateDefaultRound = (wcaEvent: WcaEvent, numZeroBased: number) => {
+    const extensions = wcaEvent.is_multiple_blindfolded
+        ? [getDefaultCopiesExtension(), buildMbldExtension(MBLD_DEFAULT)]
+        : [getDefaultCopiesExtension()];
+
+    return {
+        id: wcaEvent.id + "-r" + (numZeroBased + 1),
+        format: wcaEvent.format_ids[0],
+        scrambleSetCount: 1,
+        extensions,
+    };
 };

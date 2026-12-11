@@ -2,13 +2,11 @@ import { useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../redux/types.ts";
-import { setPassword } from "../redux/ScramblingSlice.ts";
-import { defaultWcif } from "../util/wcif.util.ts";
+import { setFolderName, setPassword } from "../redux/ScramblingSlice.ts";
 import {
-    useCompetitionWcif,
+    useFolderName,
     useIsGeneratingScrambles,
     useIsManualGeneration,
-    useSetCompetitionName,
 } from "../api/queries.ts";
 
 const EntryInterface = () => {
@@ -18,13 +16,15 @@ const EntryInterface = () => {
         (state: RootState) => state.scramblingSlice.password,
     );
 
+    const folderName = useFolderName();
+
     const generatingScrambles = useIsGeneratingScrambles();
     const isManualGeneration = useIsManualGeneration();
 
-    const { data: wcif = defaultWcif } = useCompetitionWcif();
-
     const dispatch = useDispatch();
-    const setCompetitionName = useSetCompetitionName(wcif);
+
+    const handleNameChange = (folderName: string) =>
+        dispatch(setFolderName(folderName));
 
     const handlePasswordChange = (password: string) =>
         dispatch(setPassword(password));
@@ -42,8 +42,8 @@ const EntryInterface = () => {
                     id="competition-name"
                     className="form-control"
                     placeholder="Competition Name"
-                    onChange={(e) => setCompetitionName(e.target.value)}
-                    value={wcif.name}
+                    onChange={(e) => handleNameChange(e.target.value)}
+                    value={folderName}
                     disabled={!isManualGeneration || generatingScrambles}
                     required
                 />

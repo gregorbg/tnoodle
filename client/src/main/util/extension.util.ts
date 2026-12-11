@@ -1,5 +1,5 @@
 import type { Extendable, Extension } from "../model/Extension";
-import _ from "lodash";
+import { isEqual } from "lodash";
 
 export const copiesExtensionId =
     "org.worldcubeassociation.tnoodle.SheetCopyCount";
@@ -37,6 +37,14 @@ export const buildMbldExtension = (scramblesCount: number) => {
         data: {
             requestedScrambles: scramblesCount,
         },
+    };
+};
+
+export const buildColorSchemeExtension = (colorScheme: Record<string, string>) => {
+    return {
+        id: colorSchemeExtensionId,
+        specUrl: "",
+        data: { colorScheme },
     };
 };
 
@@ -84,7 +92,7 @@ export const setExtensionLazily = <T extends Extendable>(
             return removeExtension(extendable, extensionId);
         }
     } else {
-        const extensionDataEqual = _.isEqual(
+        const extensionDataEqual = isEqual(
             oldExtension?.data,
             newExtension.data,
         );

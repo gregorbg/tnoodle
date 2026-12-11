@@ -1,15 +1,13 @@
 import { OverlayTrigger, ProgressBar, Tooltip } from "react-bootstrap";
-import { useSelector } from "react-redux";
-import { MAX_WCA_ROUNDS, MBLD_DEFAULT } from "../constants/wca.constants";
+import { useDispatch, useSelector } from "react-redux";
+import { MAX_WCA_ROUNDS } from "../constants/wca.constants";
 import type { RootState } from "../redux/types.ts";
 import type { WcaEvent } from "../api/tnoodle.schemas";
-import type { WcifEvent, WcifRound } from "../api/wca.schemas";
+import type { WcifEvent } from "../api/wca.schemas";
 import {
+    copiesExtensionId,
     findExtension,
     colorSchemeExtensionId,
-    getDefaultCopiesExtension,
-    buildMbldExtension,
-    copiesExtensionId,
 } from "../util/extension.util";
 import "./EventPicker.css";
 import FmcTranslationsDetail from "./FmcTranslationsDetail";
@@ -19,17 +17,20 @@ import "@cubing/icons";
 import React, { useCallback, useMemo, useState } from "react";
 import SVG from "react-inlinesvg";
 import SchemeColorPicker from "./SchemeColorPicker";
-import _ from "lodash";
+import { uniq } from "lodash";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTNoodleQueries } from "../api/client.ts";
-import { defaultWcif } from "../util/wcif.util.ts";
 import {
-    useCompetitionWcif,
     useIsGeneratingScrambles,
     useIsManualGeneration,
-    useSetEventExtension,
-    useSetWcifEvent,
 } from "../api/queries.ts";
+import {
+    setEventColorScheme,
+    setEventNumberOfRounds,
+    setRoundFormatId,
+    setRoundNumberOfCopies,
+    setRoundScrambleSetCount,
+} from "../redux/WcifSlice.ts";
 
 interface EventPickerProps {
     wcaEvent: WcaEvent;
@@ -47,8 +48,6 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
         (state: RootState) => state.sidebarSlice.showColorPicker,
     );
 
-    const { data: wcif = defaultWcif } = useCompetitionWcif();
-
     const generatingScrambles = useIsGeneratingScrambles();
     const isManualGeneration = useIsManualGeneration();
 
@@ -56,9 +55,7 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
 
     const tnoodleQueries = useTNoodleQueries();
 
-    const { data: wcaFormats } = useQuery(
-        tnoodleQueries.getWcaFormatsOptions(),
-    );
+    const { data: wcaFormats } = useQuery(tnoodleQueries.getWcaFormatsOptions());
     const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
 
     const { data: defaultColorScheme } = useQuery({
@@ -117,103 +114,55 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
         [fetchScrambleQuery],
     );
 
-    const setWcifEvent = useSetWcifEvent(wcif);
-    const setWcifEventExtension = useSetEventExtension(wcif);
+    const dispatch = useDispatch();
 
-    const updateEventRounds = (rounds: WcifRound[]) => {
-        setWcifEvent({
-            ...wcifEvent,
-            rounds,
-        });
-    };
-
-    const updateEventColorScheme = (colorScheme: Record<string, string>) => {
-        setWcifEventExtension(wcifEvent, colorSchemeExtensionId, () =>
-            buildColorSchemeExtension(colorScheme),
-        );
-    };
-
-    const buildColorSchemeExtension = (colorScheme: Record<string, string>) => {
-        const isDefaultColorScheme = _.isEqual(colorScheme, defaultColorScheme);
-
-        if (isDefaultColorScheme) {
-            return null;
-        }
-
-        return {
-            id: colorSchemeExtensionId,
-            specUrl: "",
-            data: { colorScheme },
-        };
-    };
-
-    const generateDefaultRound = (wcaEvent: WcaEvent, numZeroBased: number) => {
-        const extensions = wcaEvent.is_multiple_blindfolded
-            ? [getDefaultCopiesExtension(), buildMbldExtension(MBLD_DEFAULT)]
-            : [getDefaultCopiesExtension()];
-
-        return {
-            id: wcaEvent.id + "-r" + (numZeroBased + 1),
-            format: wcaEvent.format_ids[0],
-            scrambleSetCount: 1,
-            extensions,
-        };
-    };
-
-    const handleNumberOfRoundsChange = (
-        numberOfRounds: number,
-        rounds: WcifRound[],
-    ) => {
-        let newRounds = [...rounds];
-        // Adjust the number of rounds in case we have to remove
-        while (newRounds.length > numberOfRounds) {
-            newRounds.pop();
-        }
-
-        // case we have to add
-        while (newRounds.length < numberOfRounds) {
-            newRounds.push(generateDefaultRound(wcaEvent, newRounds.length));
-        }
-        updateEventRounds(newRounds);
-
-        if (numberOfRounds === 0) {
-            setShowColorSchemeConfig(false);
-        }
-    };
-
-    const handleGeneralRoundChange = (
-        roundNumber: number,
-        value: string | number,
-        rounds: WcifRound[],
-        name: "format" | "scrambleSetCount",
-    ) => {
-        updateEventRounds(
-            rounds.map((round, i) =>
-                i !== roundNumber ? round : { ...round, [name]: value },
+    const updateEventColorScheme = useCallback(
+        (colorScheme: Record<string, string>) =>
+            dispatch(
+                setEventColorScheme({ eventId: wcifEvent.id, colorScheme }),
             ),
-        );
-    };
+        [dispatch, wcifEvent.id],
+    );
 
-    const handleNumberOfCopiesChange = (
-        roundNumber: number,
-        numCopies: number,
-        rounds: WcifRound[],
-    ) => {
-        updateEventRounds(
-            rounds.map((round, i) =>
-                i !== roundNumber
-                    ? round
-                    : {
-                          ...round,
-                          extensions: round.extensions.map((extension) =>
-                              extension.id === copiesExtensionId
-                                  ? { ...extension, data: { numCopies } }
-                                  : extension,
-                          ),
-                      },
+    const handleNumberOfRoundsChange = useCallback(
+        (numRounds: number) =>
+            dispatch(
+                setEventNumberOfRounds({ eventId: wcifEvent.id, numRounds }),
             ),
-        );
-    };
+        [dispatch, wcifEvent.id],
+    );
+
+    const handleRoundFormatChange = useCallback(
+        (roundId: string, formatId: string) =>
+            dispatch(
+                setRoundFormatId({ eventId: wcifEvent.id, roundId, formatId }),
+            ),
+        [dispatch, wcifEvent.id],
+    );
+
+    const handleRoundScrambleSetCountChange = useCallback(
+        (roundId: string, scrambleSetCount: number) =>
+            dispatch(
+                setRoundScrambleSetCount({
+                    eventId: wcifEvent.id,
+                    roundId,
+                    scrambleSetCount,
+                }),
+            ),
+        [dispatch, wcifEvent.id],
+    );
+
+    const handleRoundNumCopiesChange = useCallback(
+        (roundId: string, numCopies: number) =>
+            dispatch(
+                setRoundNumberOfCopies({
+                    eventId: wcifEvent.id,
+                    roundId,
+                    numCopies,
+                }),
+            ),
+        [dispatch, wcifEvent.id],
+    );
 
     const handleColorSchemeChange = (colorKey: string, hexColor: string) => {
         let newColorScheme = {
@@ -230,14 +179,8 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
             : "-";
 
     const updateForeignColorScheme = (wcaEvent: WcaEvent) => {
-        const wcifEvent = wcif.events.find(
-            (wcifEvent) => wcifEvent.id === wcaEvent.id,
-        );
-
-        if (wcifEvent !== undefined && colorScheme !== undefined) {
-            setWcifEventExtension(wcifEvent, colorSchemeExtensionId, () =>
-                buildColorSchemeExtension(colorScheme),
-            );
+        if (colorScheme !== undefined) {
+            dispatch(setEventColorScheme({ eventId: wcaEvent.id, colorScheme }));
         }
     };
 
@@ -250,7 +193,7 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
             return;
         }
 
-        const defaultColors = _.uniq(Object.values(defaultColorScheme));
+        const defaultColors = uniq(Object.values(defaultColorScheme));
 
         const samePuzzleEvents =
             wcaEvents?.filter((event) => {
@@ -356,6 +299,7 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
         if (wcifEvent.rounds.length === 0) {
             return;
         }
+
         return (
             <tr className="table-light">
                 <th scope="col">#</th>
@@ -371,17 +315,13 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
             return;
         }
 
-        let wcifRounds = wcifEvent.rounds;
-
         return (
             <tbody>
-                {Array.from({ length: wcifRounds.length }, (_, i) => {
-                    let copies = wcifRounds[i].extensions.find(
-                        (extension) => extension.id === copiesExtensionId,
-                    )?.data.numCopies as number;
+                {wcifEvent.rounds.map((wcifRound, i) => {
+                    const copies = findExtension(wcifRound, copiesExtensionId)?.data.numCopies as number;
 
                     return (
-                        <tr key={i}>
+                        <tr key={wcifRound.id}>
                             <th scope="row" className="align-middle">
                                 {i + 1}
                             </th>
@@ -389,13 +329,11 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
                                 <select
                                     className="form-control"
                                     aria-label={`Round ${i + 1} format`}
-                                    value={wcifRounds[i].format}
+                                    value={wcifRound.format}
                                     onChange={(evt) =>
-                                        handleGeneralRoundChange(
-                                            i,
+                                        handleRoundFormatChange(
+                                            wcifRound.id,
                                             evt.target.value,
-                                            wcifRounds,
-                                            "format",
                                         )
                                     }
                                     disabled={isUiLocked}
@@ -412,13 +350,11 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
                                     className="form-control"
                                     type="number"
                                     aria-label={`Round ${i + 1} scramble sets`}
-                                    value={wcifRounds[i].scrambleSetCount}
+                                    value={wcifRound.scrambleSetCount}
                                     onChange={(evt) =>
-                                        handleGeneralRoundChange(
-                                            i,
+                                        handleRoundScrambleSetCountChange(
+                                            wcifRound.id,
                                             Number(evt.target.value),
-                                            wcifRounds,
-                                            "scrambleSetCount",
                                         )
                                     }
                                     min={1}
@@ -433,10 +369,9 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
                                     aria-label={`Round ${i + 1} copies`}
                                     value={copies}
                                     onChange={(evt) =>
-                                        handleNumberOfCopiesChange(
-                                            i,
+                                        handleRoundNumCopiesChange(
+                                            wcifRound.id,
                                             Number(evt.target.value),
-                                            wcifRounds,
                                         )
                                     }
                                     min={1}
@@ -556,10 +491,7 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
                             className="form-select"
                             value={wcifEvent.rounds.length}
                             onChange={(evt) =>
-                                handleNumberOfRoundsChange(
-                                    Number(evt.target.value),
-                                    wcifEvent.rounds,
-                                )
+                                handleNumberOfRoundsChange(Number(evt.target.value))
                             }
                             disabled={isUiLocked}
                         >
