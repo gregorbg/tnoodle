@@ -85,7 +85,7 @@ const FmcTranslationsDetail = ({
             return;
         }
 
-        let translationsChunks = chunk(
+        const translationsChunks = chunk(
             availableTranslations,
             TRANSLATIONS_PER_LINE,
         );
@@ -93,9 +93,9 @@ const FmcTranslationsDetail = ({
         return translationsChunks.map((translationsChunk, i) => (
             <tr key={`row-${i}`}>
                 {translationsChunk.map((translation, j) => {
-                    let checkboxId = `fmc-${translation.code}`;
+                    const checkboxId = `fmc-${translation.code}`;
 
-                    let translationStatus = selectedTranslations.includes(
+                    const translationStatus = selectedTranslations.includes(
                         translation.code,
                     );
 

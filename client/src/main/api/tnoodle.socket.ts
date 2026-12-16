@@ -81,7 +81,7 @@ export class ScrambleClient {
 
             ws.onmessage = (msg) => {
                 if (this.state === ScramblingState.Error) {
-                    let rawPayload = msg.data.toString();
+                    const rawPayload = msg.data.toString();
                     this.errorPayload = JSON.parse(rawPayload);
                 }
 
@@ -92,8 +92,8 @@ export class ScrambleClient {
                 if (this.state === ScramblingState.Initiate) {
                     this.state = ScramblingState.Scrambling;
 
-                    let rawPayload = msg.data.toString();
-                    let targetPayload = JSON.parse(rawPayload);
+                    const rawPayload = msg.data.toString();
+                    const targetPayload = JSON.parse(rawPayload);
 
                     this.onHandshake(targetPayload);
                 } else if (this.state === ScramblingState.Scrambling) {
@@ -117,7 +117,7 @@ export class ScrambleClient {
     }
 }
 
-let wsTNoodleBackend = new URL(tNoodleBackend);
+const wsTNoodleBackend = new URL(tNoodleBackend);
 wsTNoodleBackend.protocol =
     window.location.protocol === "https:" ? "wss" : "ws";
 

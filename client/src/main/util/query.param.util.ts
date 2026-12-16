@@ -1,27 +1,30 @@
 export const getQueryParameter = (name: string) => {
-    let params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(window.location.search);
     return params.get(name);
 };
 
 export const hasQueryParameter = (name: string) => {
-    let params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(window.location.search);
     return params.has(name);
 };
 
 export const setQueryParameter = (name: string, value: string | number) => {
-    let searchParams = new URLSearchParams(window.location.search);
+    const searchParams = new URLSearchParams(window.location.search);
     searchParams.set(name, "" + value);
+
     updateUrl(searchParams);
 };
 
 export const deleteParameter = (...names: string[]) => {
-    let searchParams = new URLSearchParams(window.location.search);
+    const searchParams = new URLSearchParams(window.location.search);
     names.forEach((name) => searchParams.delete(name));
+
     updateUrl(searchParams);
 };
 
 const updateUrl = (searchParams: URLSearchParams) => {
-    let currentLocationWithoutQuery = window.location.href.split("?")[0];
-    let url = currentLocationWithoutQuery + "?" + searchParams.toString();
+    const currentLocationWithoutQuery = window.location.href.split("?")[0];
+    const url = currentLocationWithoutQuery + "?" + searchParams.toString();
+
     window.history.pushState(null, "", url);
 };

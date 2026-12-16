@@ -15,7 +15,7 @@ import "./Main.css";
 import VersionInfo from "./VersionInfo";
 import { useAuth } from "react-oidc-context";
 import { convertToBlob } from "../util/data.util.ts";
-import { frontendStatusExtensionId } from "../util/extension.util.ts";
+import { findExtension, frontendStatusExtensionId } from "../util/extension.util.ts";
 import type { Wcif } from "../api/wca.schemas.ts";
 import { useMutation } from "@tanstack/react-query";
 import { isEqual } from "lodash";
@@ -107,19 +107,20 @@ const Main = () => {
         // We use the unofficialZip to stamp .zip in order to prevent delegates / organizers mistakes.
         // If TNoodle version is not official (as per VersionInfo) or if we generate scrambles using
         // a competition from staging, add a [Unofficial]
-        let frontendStatusExtension = wcif.extensions.find(
-            (ext) => ext.id === frontendStatusExtensionId,
+        const frontendStatusExtension = findExtension(
+            wcif,
+            frontendStatusExtensionId,
         );
 
-        let isValidSignedBuild = frontendStatusExtension?.data.isSignedBuild;
-        let isAllowedVersion = frontendStatusExtension?.data.isAllowedVersion;
+        const isValidSignedBuild = frontendStatusExtension?.data.isSignedBuild;
+        const isAllowedVersion = frontendStatusExtension?.data.isAllowedVersion;
 
-        let officialZipStatus = isValidSignedBuild && isAllowedVersion;
+        const officialZipStatus = isValidSignedBuild && isAllowedVersion;
 
-        let isUnofficialZip =
+        const isUnofficialZip =
             !officialZipStatus || (!isManualGeneration && isUsingStaging());
 
-        let fileName =
+        const fileName =
             (isUnofficialZip ? "[UNOFFICIAL] " : "") +
             variables?.submitWcif.id +
             ".zip";
@@ -161,18 +162,18 @@ const Main = () => {
         }
 
         // At least 1 events must have at least 1 round.
-        let anyEventHasRounds = wcif.events.some(
+        const anyEventHasRounds = wcif.events.some(
             (event) => event.rounds.length > 0,
         );
 
-        let isLoggedCompSelection =
+        const isLoggedCompSelection =
             !isManualGeneration && oidcAuth.isAuthenticated;
-        let isOnlineLocked = appOnlineMode && !isLoggedCompSelection;
+        const isOnlineLocked = appOnlineMode && !isLoggedCompSelection;
 
-        let disableScrambleButton = !anyEventHasRounds || isOnlineLocked;
+        const disableScrambleButton = !anyEventHasRounds || isOnlineLocked;
 
         // In case the user did not select any events, we make the button a little more transparent than disabled
-        let btnClass =
+        const btnClass =
             "btn btn-primary form-control" +
             (disableScrambleButton ? " button-transparent" : "");
 

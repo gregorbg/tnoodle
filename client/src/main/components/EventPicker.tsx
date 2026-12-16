@@ -167,7 +167,7 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
     );
 
     const handleColorSchemeChange = (colorKey: string, hexColor: string) => {
-        let newColorScheme = {
+        const newColorScheme = {
             ...colorScheme,
             [colorKey]: hexColor,
         };
@@ -392,20 +392,18 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
     };
 
     const maybeShowProgressBar = () => {
-        let target = scramblingProgressTarget[wcaEvent.id];
+        const target = scramblingProgressTarget[wcaEvent.id];
 
         if (wcifEvent.rounds.length === 0 || !generatingScrambles || !target) {
             return null;
         }
 
-        let current = scramblingProgressCurrent[wcaEvent.id] || 0;
+        const current = scramblingProgressCurrent[wcaEvent.id] || 0;
 
-        let progress = (current / target) * 100;
-        let miniThreshold = 2;
+        const progress = (current / target) * 100;
 
-        if (progress === 0) {
-            progress = miniThreshold;
-        }
+        // The UI freaks out for exactly zero, so we add a small artificial backoff
+        const miniThreshold = progress === 0 ? 2 : progress;
 
         return (
             <ProgressBar
