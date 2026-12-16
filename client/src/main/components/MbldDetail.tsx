@@ -7,11 +7,11 @@ import {
 } from "../api/queries.ts";
 import { useDispatch } from "react-redux";
 import { setMbldCubes } from "../redux/WcifSlice.ts";
-import type { WcifEvent } from "../api/wca.schemas.ts";
+import type { Extendable } from "../model/Extension.ts";
 import { findExtension, mbldCubesExtensionId } from "../util/extension.util.ts";
 
 interface MbldDetailProps {
-    mbldWcifEvent: WcifEvent;
+    mbldWcifEvent: Extendable;
 }
 
 const MbldDetail = ({ mbldWcifEvent }: MbldDetailProps) => {

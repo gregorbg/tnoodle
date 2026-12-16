@@ -29,10 +29,10 @@ export const defaultWcif: Wcif = {
     extensions: [],
 };
 
-export const generateDefaultEvent = (eventId: string): WcifEvent => {
+export const generateDefaultEvent = (eventId: string, rounds: WcifRound[] = []): WcifEvent => {
     return {
         id: eventId,
-        rounds: [],
+        rounds,
         extensions: [],
     };
 };
@@ -48,4 +48,14 @@ export const generateDefaultRound = (
         scrambleSetCount: 1,
         extensions: [],
     };
+};
+
+export const pickWcifEvent = (wcif: Wcif | undefined, eventId: string, isManualGeneration: boolean) => {
+    if (isManualGeneration) {
+        const defaultRounds = eventId === "333" ? [generateDefaultRound(eventId, 0, "a")] : [];
+
+        return generateDefaultEvent(eventId, defaultRounds);
+    }
+
+    return wcif?.events?.find((item) => item.id === eventId);
 };

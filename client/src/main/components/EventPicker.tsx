@@ -121,49 +121,49 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
     const updateEventColorScheme = useCallback(
         (colorScheme: Record<string, string>) =>
             dispatch(
-                setEventColorScheme({ eventId: wcifEvent.id, colorScheme }),
+                setEventColorScheme({ eventId: wcaEvent.id, colorScheme }),
             ),
-        [dispatch, wcifEvent.id],
+        [dispatch, wcaEvent.id],
     );
 
     const handleNumberOfRoundsChange = useCallback(
         (numRounds: number) =>
             dispatch(
-                setEventNumberOfRounds({ eventId: wcifEvent.id, numRounds }),
+                setEventNumberOfRounds({ eventId: wcaEvent.id, numRounds }),
             ),
-        [dispatch, wcifEvent.id],
+        [dispatch, wcaEvent.id],
     );
 
     const handleRoundFormatChange = useCallback(
         (roundId: string, formatId: string) =>
             dispatch(
-                setRoundFormatId({ eventId: wcifEvent.id, roundId, formatId }),
+                setRoundFormatId({ eventId: wcaEvent.id, roundId, formatId }),
             ),
-        [dispatch, wcifEvent.id],
+        [dispatch, wcaEvent.id],
     );
 
     const handleRoundScrambleSetCountChange = useCallback(
         (roundId: string, scrambleSetCount: number) =>
             dispatch(
                 setRoundScrambleSetCount({
-                    eventId: wcifEvent.id,
+                    eventId: wcaEvent.id,
                     roundId,
                     scrambleSetCount,
                 }),
             ),
-        [dispatch, wcifEvent.id],
+        [dispatch, wcaEvent.id],
     );
 
     const handleRoundNumCopiesChange = useCallback(
         (roundId: string, numCopies: number) =>
             dispatch(
                 setRoundNumberOfCopies({
-                    eventId: wcifEvent.id,
+                    eventId: wcaEvent.id,
                     roundId,
                     numCopies,
                 }),
             ),
-        [dispatch, wcifEvent.id],
+        [dispatch, wcaEvent.id],
     );
 
     const handleColorSchemeChange = (colorKey: string, hexColor: string) => {

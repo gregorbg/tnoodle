@@ -17,12 +17,12 @@ import {
     findExtension,
     fmcTranslationsExtensionId,
 } from "../util/extension.util.ts";
-import type { WcifEvent } from "../api/wca.schemas.ts";
+import type { Extendable } from "../model/Extension.ts";
 
 const TRANSLATIONS_PER_LINE = 3;
 
 interface FmcTranslationsDetailProps {
-    fmcWcifEvent: WcifEvent;
+    fmcWcifEvent: Extendable;
 }
 
 const FmcTranslationsDetail = ({

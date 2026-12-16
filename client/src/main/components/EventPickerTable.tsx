@@ -3,12 +3,13 @@ import { getWcaOrigin } from "../api/wca.oidc";
 import EventPicker from "./EventPicker";
 import { useTNoodleQueries } from "../api/client.ts";
 import { useQuery } from "@tanstack/react-query";
-import { useCompiledWcif, useIsManualGeneration } from "../api/queries.ts";
+import { useCompetitionWcif, useIsManualGeneration } from "../api/queries.ts";
+import { pickWcifEvent } from "../util/wcif.util.ts";
 
 const EVENTS_PER_LINE = 2;
 
 const EventPickerTable = () => {
-    const wcif = useCompiledWcif();
+    const { data: wcif } = useCompetitionWcif();
 
     const isManualGeneration = useIsManualGeneration();
 
@@ -16,7 +17,7 @@ const EventPickerTable = () => {
     const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
 
     const maybeShowEditWarning = () => {
-        if (isManualGeneration) {
+        if (isManualGeneration || wcif === undefined) {
             return;
         }
 
@@ -50,7 +51,7 @@ const EventPickerTable = () => {
         return null;
     }
 
-    const eventChunks = chunk(wcif.events, EVENTS_PER_LINE);
+    const eventChunks = chunk(wcaEvents, EVENTS_PER_LINE);
 
     return (
         <div className="container-fluid mt-2">
@@ -58,12 +59,10 @@ const EventPickerTable = () => {
             {eventChunks.map((chunk, i) => {
                 return (
                     <div className="row p-0" key={i}>
-                        {chunk.map((wcifEvent) => {
-                            const wcaEvent = wcaEvents.find(
-                                (item) => item.id === wcifEvent.id,
-                            );
+                        {chunk.map((wcaEvent) => {
+                            const wcifEvent = pickWcifEvent(wcif, wcaEvent.id, isManualGeneration);
 
-                            if (wcaEvent === undefined) {
+                            if (wcifEvent === undefined) {
                                 return null;
                             }
 
