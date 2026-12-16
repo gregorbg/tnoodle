@@ -12,7 +12,53 @@ export const fmcTranslationsExtensionId =
 export const mbldCubesExtensionId =
     "org.worldcubeassociation.tnoodle.MultiScrambleCount";
 
-export const buildCopiesExtension = (numCopies: number) => {
+export interface FrontendVersionInfo {
+    isStaging: boolean;
+    isManual: boolean;
+    isSignedBuild: boolean;
+    isAllowedVersion: boolean;
+}
+
+export type CopiesExtension = Extension<
+    typeof copiesExtensionId,
+    { numCopies: number }
+>;
+
+export type ColorSchemeExtension = Extension<
+    typeof colorSchemeExtensionId,
+    { colorScheme: Record<string, string> }
+>;
+
+export type FrontendStatusExtension = Extension<
+    typeof frontendStatusExtensionId,
+    FrontendVersionInfo
+>;
+
+export type FmcTranslationsExtension = Extension<
+    typeof fmcTranslationsExtensionId,
+    { languageTags: string[] }
+>;
+
+export type MbldCubesExtension = Extension<
+    typeof mbldCubesExtensionId,
+    { requestedScrambles: number }
+>;
+
+export type KnownExtension =
+    | CopiesExtension
+    | ColorSchemeExtension
+    | FrontendStatusExtension
+    | FmcTranslationsExtension
+    | MbldCubesExtension;
+
+export type KnownExtensionId = KnownExtension["id"];
+
+export type ExtensionById<TId extends KnownExtensionId> = Extract<
+    KnownExtension,
+    { id: TId }
+>;
+
+export const buildCopiesExtension = (numCopies: number): CopiesExtension => {
     return {
         id: copiesExtensionId,
         specUrl: "",
@@ -22,7 +68,7 @@ export const buildCopiesExtension = (numCopies: number) => {
     };
 };
 
-export const buildFmcExtension = (selectedTranslations: string[]) => {
+export const buildFmcExtension = (selectedTranslations: string[]): FmcTranslationsExtension => {
     return {
         id: fmcTranslationsExtensionId,
         specUrl: "",
@@ -30,7 +76,7 @@ export const buildFmcExtension = (selectedTranslations: string[]) => {
     };
 };
 
-export const buildMbldExtension = (scramblesCount: number) => {
+export const buildMbldExtension = (scramblesCount: number): MbldCubesExtension => {
     return {
         id: mbldCubesExtensionId,
         specUrl: "",
@@ -42,7 +88,7 @@ export const buildMbldExtension = (scramblesCount: number) => {
 
 export const buildColorSchemeExtension = (
     colorScheme: Record<string, string>,
-) => {
+): ColorSchemeExtension => {
     return {
         id: colorSchemeExtensionId,
         specUrl: "",
@@ -50,16 +96,9 @@ export const buildColorSchemeExtension = (
     };
 };
 
-interface FrontendVersionInfo {
-    isStaging: boolean;
-    isManual: boolean;
-    isSignedBuild: boolean;
-    isAllowedVersion: boolean;
-}
-
 export const buildFrontendStatusExtension = (
     frontendVersionInfo: FrontendVersionInfo,
-) => {
+): FrontendStatusExtension => {
     return {
         id: frontendStatusExtensionId,
         specUrl: "",
@@ -67,14 +106,14 @@ export const buildFrontendStatusExtension = (
     };
 };
 
-export const findExtension = <T extends Extendable>(
+export const findExtension = <T extends Extendable, TId extends KnownExtensionId>(
     extendable: T,
-    extensionId: string,
-) => extendable.extensions.find((ext) => ext.id === extensionId);
+    extensionId: TId,
+) => extendable.extensions.find((ext): ext is ExtensionById<TId> => ext.id === extensionId);
 
-export const removeExtension = <T extends Extendable>(
+export const removeExtension = <T extends Extendable, TId extends KnownExtensionId>(
     extendable: T,
-    extensionId: string,
+    extensionId: TId,
 ) => {
     return {
         ...extendable,
@@ -86,7 +125,7 @@ export const removeExtension = <T extends Extendable>(
 
 export const upsertExtension = <T extends Extendable>(
     extendable: T,
-    extension: Extension,
+    extension: KnownExtension,
 ) => {
     const withoutExtension = removeExtension(extendable, extension.id);
 
@@ -96,10 +135,10 @@ export const upsertExtension = <T extends Extendable>(
     };
 };
 
-export const setExtensionLazily = <T extends Extendable>(
+export const setExtensionLazily = <T extends Extendable, TId extends KnownExtensionId>(
     extendable: T,
-    extensionId: string,
-    buildExtension: () => Extension | null,
+    extensionId: TId,
+    buildExtension: () => ExtensionById<TId> | null,
 ) => {
     const oldExtension = findExtension(extendable, extensionId);
     const newExtension = buildExtension();

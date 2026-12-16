@@ -323,7 +323,7 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
             <tbody>
                 {wcifEvent.rounds.map((wcifRound, i) => {
                     const copies = findExtension(wcifRound, copiesExtensionId)
-                        ?.data.numCopies as number;
+                        ?.data.numCopies;
 
                     return (
                         <tr key={wcifRound.id}>
