@@ -1,124 +1,81 @@
-import React, { Component } from "react";
-import Axios, { AxiosError } from "axios";
+import React, { useEffect, useEffectEvent, useMemo, useState } from "react";
 import "./Interceptor.css";
 
-interface InterceptorState {
-    message: string;
-    stackTrace: string;
-    showMore: boolean;
-    showThis: boolean;
+interface InterceptorProps {
+    error?: Error;
+    onClear: () => void;
+    messageDurationInSeconds?: number;
 }
 
-class Interceptor extends Component<{}, InterceptorState> {
-    messageDurationInSeconds = 10;
+const Interceptor = ({
+    error,
+    onClear,
+    messageDurationInSeconds = 10,
+}: InterceptorProps) => {
+    const [expandedError, setExpandedError] = useState<Error>();
 
-    constructor(props: object) {
-        super(props);
+    const showMore = useMemo(
+        () => expandedError !== null && expandedError === error,
+        [error, expandedError],
+    );
 
-        Axios.interceptors.request.use((config) => {
-            // TODO set loading
-            return config;
-        });
+    const { message, stack: stackTrace } = error || {};
 
-        Axios.interceptors.response.use(undefined, (error) => {
-            this.handleHttpError(error);
-            return Promise.reject(error);
-        });
+    const onTimeout = useEffectEvent(onClear);
 
-        this.state = {
-            message: "",
-            stackTrace: "",
-            showMore: false,
-            showThis: false,
-        };
+    useEffect(() => {
+        if (!message || showMore) {
+            return;
+        }
+
+        const timer = setTimeout(onTimeout, 1000 * messageDurationInSeconds);
+
+        return () => clearTimeout(timer);
+    }, [message, showMore, messageDurationInSeconds]);
+
+    if (!message) {
+        return null;
     }
 
-    handleHttpError = (error: AxiosError) => {
-        try {
-            this.updateMessage(error.response?.data);
-        } catch (e) {
-            this.updateMessage(e);
-        }
-    };
-
-    updateMessage = (data: any) => {
-        // Clear the message after some seconds
-        let message = data?.message || data?.statusText || JSON.stringify(data);
-        let stackTrace = data?.stackTrace ?? "";
-
-        setTimeout(() => {
-            // We only clear the message if the user did not click "Show more"
-            if (!this.state.showThis) {
-                this.clear();
-            }
-        }, 1000 * this.messageDurationInSeconds);
-
-        this.setState({ ...this.state, message, stackTrace });
-    };
-
-    // If the user clicks show more, message will be there until close.
-    setShowMore = () =>
-        this.setState({ ...this.state, showMore: true, showThis: true });
-
-    showMore = () => {
-        if (!this.state.stackTrace) {
-            return null;
-        }
-        if (this.state.showMore) {
-            return (
-                <textarea
-                    className="form-control"
-                    value={this.state.stackTrace}
-                    rows={10}
-                    disabled
-                />
-            );
-        }
-        return (
-            <p className="text-end">
-                <button className="btn btn-primary" onClick={this.setShowMore}>
-                    Show more
-                </button>
-            </p>
-        );
-    };
-
-    clear = () => {
-        this.setState({
-            ...this.state,
-            message: "",
-            stackTrace: "",
-            showMore: false,
-        });
-    };
-
-    override render = () => {
-        if (!this.state.message) {
-            return null;
-        }
-
-        return (
-            <div className="container-fluid">
-                <div className="row">
-                    <div className={"col-12 alert alert-danger"}>
-                        <p>
-                            {this.state.message}
-                            <button
-                                type="button"
-                                className="close"
-                                data-dismiss="modal"
-                                aria-label="Close"
-                                onClick={this.clear}
-                            >
-                                <span aria-hidden="true">&times;</span>
-                            </button>
-                        </p>
-                        {this.showMore()}
-                    </div>
+    return (
+        <div className="container-fluid">
+            <div className="row">
+                <div className="col-12 alert alert-danger">
+                    <p>
+                        {message}
+                        <button
+                            type="button"
+                            className="close"
+                            data-dismiss="modal"
+                            aria-label="Close"
+                            onClick={onClear}
+                        >
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </p>
+                    {stackTrace &&
+                        (showMore ? (
+                            <textarea
+                                className="form-control"
+                                value={stackTrace}
+                                rows={10}
+                                disabled
+                            />
+                        ) : (
+                            <p className="text-end">
+                                <button
+                                    type="button"
+                                    className="btn btn-primary"
+                                    onClick={() => setExpandedError(error)}
+                                >
+                                    Show more
+                                </button>
+                            </p>
+                        ))}
                 </div>
             </div>
-        );
-    };
-}
+        </div>
+    );
+};
 
 export default Interceptor;

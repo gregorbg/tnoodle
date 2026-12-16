@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { ScrambleClient } from "../api/tnoodle.socket";
 import { isUsingStaging } from "../api/wca.oidc";
@@ -35,13 +35,13 @@ const Main = () => {
         (state: RootState) => state.scramblingSlice.fileZip,
     );
 
-    const interceptorRef = useRef<Interceptor>(null);
+    const [error, setError] = useState<Error>();
 
     const oidcAuth = useAuth();
 
     const dispatch = useDispatch();
 
-    const onSubmit = (evt: FormEvent) => {
+    const onSubmit = (evt: SubmitEvent) => {
         evt.preventDefault();
 
         if (generatingScrambles) {
@@ -74,7 +74,7 @@ const Main = () => {
         scrambleClient
             .loadScrambles({ wcif, zipPassword }, wcif.id)
             .then((plainZip) => dispatch(setFileZip(plainZip)))
-            .catch((err) => interceptorRef.current?.updateMessage(err))
+            .catch((err) => setError(err))
             .finally(() => {
                 dispatch(setGeneratingScrambles(false));
                 dispatch(resetScramblingProgressCurrent());
@@ -175,7 +175,7 @@ const Main = () => {
     return (
         <form onSubmit={onSubmit}>
             <div className="sticky-top bg-light">
-                <Interceptor ref={interceptorRef} />
+                <Interceptor error={error} onClear={() => setError(undefined)} />
                 <VersionInfo />
                 <div className="container-fluid pt-2">
                     <div className="row g-3 pb-3 align-items-end">
