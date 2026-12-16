@@ -2,60 +2,79 @@ import type { Wcif, WcifEvent, WcifRound } from "../api/wca.schemas.ts";
 import type { EventOverride, WcifState } from "../redux/WcifSlice.ts";
 import type { WcaEvent } from "../api/tnoodle.schemas.ts";
 import {
+    buildColorSchemeExtension,
+    buildCopiesExtension,
     buildFmcExtension,
     buildMbldExtension,
+    colorSchemeExtensionId,
+    copiesExtensionId,
     fmcTranslationsExtensionId,
     mbldCubesExtensionId,
     setExtensionLazily,
 } from "./extension.util.ts";
 
-const generateDefaultEvent = (
-    event: WcaEvent,
-    rounds: WcifRound[] = [],
-): WcifEvent => {
-    return {
-        id: event.id,
-        rounds,
-        extensions: [],
+const extendRound = (wcifRound: WcifRound, eventState: EventOverride) => {
+    const roundOverrides = eventState.roundOverrides?.[wcifRound.id];
+
+    if (roundOverrides === undefined) {
+        return wcifRound;
+    }
+
+    const extendedRound = {
+        ...wcifRound,
+        format: roundOverrides.formatId ?? wcifRound.format,
+        scrambleSetCount:
+            roundOverrides.scrambleSetCount ?? wcifRound.scrambleSetCount,
     };
+
+    return setExtensionLazily(extendedRound, copiesExtensionId, () => {
+        if (roundOverrides.numCopies !== undefined) {
+            return buildCopiesExtension(roundOverrides.numCopies);
+        }
+    });
 };
 
-const generateDefaultRound = (
-    event: WcaEvent,
-    numZeroBased: number,
-): WcifRound => {
-    return {
-        id: event.id + "-r" + (numZeroBased + 1),
-        format: event.format_ids[0] ?? "a",
-        scrambleSetCount: 1,
-        extensions: [],
+const extendEvent = (wcifEvent: WcifEvent, wcifState: WcifState) => {
+    const eventOverrides = wcifState.eventOverrides[wcifEvent.id];
+
+    if (eventOverrides === undefined) {
+        return wcifEvent;
+    }
+
+    const extendedRounds = {
+        ...wcifEvent,
+        rounds: wcifEvent.rounds.map((wcifRound) => {
+            return extendRound(wcifRound, eventOverrides);
+        }),
     };
+
+    return setExtensionLazily(extendedRounds, colorSchemeExtensionId, () => {
+        if (eventOverrides.colorScheme !== undefined) {
+            return buildColorSchemeExtension(eventOverrides.colorScheme);
+        }
+    });
 };
 
 const compileEvent = (wcaEvent: WcaEvent, eventState: EventOverride) => {
     const compiledRounds = Array.from(
         { length: eventState.numRounds },
         (_, index) => {
-            const compiledRound = generateDefaultRound(wcaEvent, index);
-
-            const roundOverrides =
-                eventState.roundOverrides?.[compiledRound.id];
-
-            if (roundOverrides === undefined) {
-                return compiledRound;
-            }
-
-            return {
-                ...compiledRound,
-                format: roundOverrides.formatId ?? compiledRound.format,
-                scrambleSetCount:
-                    roundOverrides.scrambleSetCount ??
-                    compiledRound.scrambleSetCount,
+            const defaultRound = {
+                id: wcaEvent.id + "-r" + (index + 1),
+                format: wcaEvent.format_ids[0] ?? "a",
+                scrambleSetCount: 1,
+                extensions: [],
             };
+
+            return extendRound(defaultRound, eventState);
         },
     );
 
-    return generateDefaultEvent(wcaEvent, compiledRounds);
+    return {
+        id: wcaEvent.id,
+        rounds: compiledRounds,
+        extensions: [],
+    };
 };
 
 export const pickWcifEvent = (
@@ -64,9 +83,10 @@ export const pickWcifEvent = (
     wcaEvent: WcaEvent,
     isManualGeneration: boolean,
 ) => {
+    const eventOverrides = wcifState.eventOverrides[wcaEvent.id];
+
     // TODO can this be replaced by checking wcif for undefined-ness?
     if (isManualGeneration) {
-        const eventOverrides = wcifState.eventOverrides[wcaEvent.id];
         const defaultNumRounds = wcaEvent.id === "333" ? 1 : 0;
 
         return compileEvent(wcaEvent, {
@@ -75,7 +95,13 @@ export const pickWcifEvent = (
         });
     }
 
-    return wcif?.events?.find((item) => item.id === wcaEvent.id);
+    const locatedEvent = wcif?.events?.find((item) => item.id === wcaEvent.id);
+
+    if (locatedEvent === undefined) {
+        return undefined;
+    }
+
+    return extendEvent(locatedEvent, wcifState);
 };
 
 const compileEvents = (wcaEvents: WcaEvent[], wcifState: WcifState) => {
@@ -155,9 +181,8 @@ export const compileWcif = ({
     // TODO frontend status extension
     return {
         ...baseWcif,
-        // TODO copies, color schemes
         events: baseWcif.events.map((event) =>
             augmentWcifEvent(event, wcifState, wcaEvents),
-        ),
+        ).map((event) => extendEvent(event, wcifState)),
     };
 };
