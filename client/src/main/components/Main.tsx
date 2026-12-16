@@ -21,16 +21,25 @@ import { useMutation } from "@tanstack/react-query";
 import { isEqual } from "lodash";
 import {
     SCRAMBLING_MUTATION_KEY,
-    useCompiledWcif,
+    useCompetitionWcif,
     useIsManualGeneration,
+    useWcaEvents,
 } from "../api/queries.ts";
+import { compileWcif } from "../util/wcif.util.ts";
 
 const Main = () => {
     const password = useSelector(
         (state: RootState) => state.scramblingSlice.password,
     );
+    const folderName = useSelector(
+        (state: RootState) => state.scramblingSlice.folderName,
+    );
 
-    const wcif = useCompiledWcif();
+    const wcifState = useSelector((state: RootState) => state.wcifSlice);
+
+    const { data: wcif } = useCompetitionWcif();
+    const { data: wcaEvents = [] } = useWcaEvents();
+
     const isManualGeneration = useIsManualGeneration();
 
     const interceptorRef = useRef<Interceptor>(null);
@@ -52,7 +61,7 @@ const Main = () => {
         data: fileZip,
         mutate: generateZip,
         isPending: generatingScrambles,
-        variables,
+        variables: lastSubmittedPayload,
     } = useMutation({
         mutationKey: SCRAMBLING_MUTATION_KEY,
         mutationFn: async ({
@@ -67,23 +76,35 @@ const Main = () => {
                 onScrambleProgress,
             );
 
-            return scrambleClient.loadScrambles(
+            const rawBlobResult = await scrambleClient.loadScrambles(
                 {
                     wcif: submitWcif,
-                    zipPassword: !submitPassword ? null : submitPassword,
+                    zipPassword: submitPassword.length === 0 ? null : submitPassword,
                 },
                 submitWcif.id,
             );
+
+            return await convertToBlob(rawBlobResult);
         },
         onError: interceptorRef.current?.updateMessage,
         onSettled: onScrambleCompleted,
     });
 
+    const compiledWcif = useMemo(() => {
+        return compileWcif({ wcif, wcifState, formatVersion: "1.2.3", wcaEvents, folderName });
+    }, [wcif, wcifState]);
+
+    const payloadForSubmission = useMemo(() => {
+        return {
+            submitWcif: compiledWcif,
+            submitPassword: password,
+        };
+    }, [compiledWcif, password]);
+
     const inputsChanged = useMemo(
         () =>
-            variables?.submitPassword !== password ||
-            !isEqual(variables?.submitWcif, wcif),
-        [wcif, password, variables],
+            !isEqual(payloadForSubmission, lastSubmittedPayload),
+        [payloadForSubmission, lastSubmittedPayload],
     );
 
     const onSubmit = (evt: FormEvent) => {
@@ -94,21 +115,19 @@ const Main = () => {
         }
 
         if (fileZip !== undefined && !inputsChanged) {
-            convertToBlob(fileZip).then((blob) => downloadZip(blob));
+            const lastSubmittedWcif = lastSubmittedPayload.submitWcif;
+            downloadZip(fileZip, lastSubmittedWcif);
         } else {
-            generateZip({
-                submitWcif: wcif,
-                submitPassword: password,
-            });
+            generateZip(payloadForSubmission);
         }
     };
 
-    const downloadZip = (blob: Blob) => {
+    const downloadZip = (blob: Blob, submittedWcif: Wcif) => {
         // We use the unofficialZip to stamp .zip in order to prevent delegates / organizers mistakes.
         // If TNoodle version is not official (as per VersionInfo) or if we generate scrambles using
         // a competition from staging, add a [Unofficial]
         const frontendStatusExtension = findExtension(
-            wcif,
+            submittedWcif,
             frontendStatusExtensionId,
         );
 
@@ -122,7 +141,7 @@ const Main = () => {
 
         const fileName =
             (isUnofficialZip ? "[UNOFFICIAL] " : "") +
-            variables?.submitWcif.id +
+            submittedWcif.id +
             ".zip";
 
         const link = document.createElement("a");
@@ -162,7 +181,7 @@ const Main = () => {
         }
 
         // At least 1 events must have at least 1 round.
-        const anyEventHasRounds = wcif.events.some(
+        const anyEventHasRounds = compiledWcif.events.some(
             (event) => event.rounds.length > 0,
         );
 

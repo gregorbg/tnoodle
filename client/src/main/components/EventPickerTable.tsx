@@ -1,20 +1,23 @@
 import { chunk } from "lodash";
 import { getWcaOrigin } from "../api/wca.oidc";
 import EventPicker from "./EventPicker";
-import { useTNoodleQueries } from "../api/client.ts";
-import { useQuery } from "@tanstack/react-query";
-import { useCompetitionWcif, useIsManualGeneration } from "../api/queries.ts";
+import { useCompetitionWcif, useIsManualGeneration, useWcaEvents } from "../api/queries.ts";
 import { pickWcifEvent } from "../util/wcif.util.ts";
+import { useSelector } from "react-redux";
+import type { RootState } from "../redux/types.ts";
 
 const EVENTS_PER_LINE = 2;
 
 const EventPickerTable = () => {
+    const wcifState = useSelector(
+        (state: RootState) => state.wcifSlice,
+    );
+
     const { data: wcif } = useCompetitionWcif();
 
     const isManualGeneration = useIsManualGeneration();
 
-    const tnoodleQueries = useTNoodleQueries();
-    const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
+    const { data: wcaEvents } = useWcaEvents();
 
     const maybeShowEditWarning = () => {
         if (isManualGeneration || wcif === undefined) {
@@ -60,7 +63,7 @@ const EventPickerTable = () => {
                 return (
                     <div className="row p-0" key={i}>
                         {chunk.map((wcaEvent) => {
-                            const wcifEvent = pickWcifEvent(wcif, wcaEvent.id, isManualGeneration);
+                            const wcifEvent = pickWcifEvent(wcif, wcifState, wcaEvent, isManualGeneration);
 
                             if (wcifEvent === undefined) {
                                 return null;

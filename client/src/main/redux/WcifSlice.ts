@@ -1,19 +1,19 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { setCompetitionId } from "./SidebarSlice.ts";
 
-interface RoundOverride {
+export interface RoundOverride {
     numCopies: number;
     formatId: string;
     scrambleSetCount: number;
 }
 
-interface EventOverride {
-    numRounds?: number;
+export interface EventOverride {
+    numRounds: number;
     colorScheme?: Record<string, string>;
     roundOverrides: Record<string, RoundOverride>;
 }
 
-interface WcifState {
+export interface WcifState {
     fmcLanguages?: string[];
     mbldCubes?: number;
     eventOverrides: Record<string, EventOverride>;

@@ -1,42 +1,8 @@
-import type {
-    GetWcifVariables,
-    Wcif,
-    WcifEvent,
-    WcifPerson,
-    WcifRound,
-} from "./wca.ts";
-import {
-    defaultId,
-    defaultWcif,
-    generateDefaultEvent,
-    generateDefaultRound,
-} from "../util/wcif.util.ts";
+import type { GetWcifVariables, Wcif, WcifPerson } from "./wca.ts";
 import { useSelector } from "react-redux";
 import { useTNoodleApi, useTNoodleQueries, useWcaQueries } from "./client.ts";
-import {
-    keepPreviousData,
-    useIsMutating,
-    useQuery,
-} from "@tanstack/react-query";
+import { keepPreviousData, useIsMutating, useQuery } from "@tanstack/react-query";
 import type { RootState } from "../redux/types.ts";
-import {
-    buildColorSchemeExtension,
-    buildCopiesExtension,
-    buildFmcExtension,
-    buildFrontendStatusExtension,
-    buildMbldExtension,
-    colorSchemeExtensionId,
-    copiesExtensionId,
-    fmcTranslationsExtensionId,
-    frontendStatusExtensionId,
-    mbldCubesExtensionId,
-    setExtensionLazily,
-} from "../util/extension.util.ts";
-import {
-    FMC_LANGUAGES_DEFAULT,
-    MBLD_DEFAULT,
-} from "../constants/wca.constants.ts";
-import { isUsingStaging } from "./wca.oidc.ts";
 
 const getWcifParams = (
     competitionId?: string,
@@ -44,8 +10,7 @@ const getWcifParams = (
 ): GetWcifVariables | undefined => {
     if (
         competitionId === undefined ||
-        formatVersion === undefined ||
-        competitionId === defaultId
+        formatVersion === undefined
     ) {
         return undefined;
     }
@@ -54,7 +19,7 @@ const getWcifParams = (
 };
 
 const isManualGeneration = (competitionId?: string) => {
-    return competitionId === undefined || competitionId === defaultId;
+    return competitionId === undefined;
 };
 
 export const useIsManualGeneration = () => {
@@ -175,114 +140,12 @@ export const useFolderName = () => {
     return isManualGeneration ? folderNameOverride : wcif?.name;
 };
 
-export const useCompiledWcif = (): Wcif => {
-    const { data: queryWcif = defaultWcif } = useCompetitionWcif();
-    const isManualWcif = isManualGeneration(queryWcif.id);
-
-    const { eventOverrides, fmcLanguages, mbldCubes } = useSelector(
-        (state: RootState) => state.wcifSlice,
-    );
-
-    const { data: fmcLanguagesSuggested = FMC_LANGUAGES_DEFAULT } =
-        useSuggestedFmcTranslations(queryWcif);
-    const { data: mbldCubesRecommended = MBLD_DEFAULT } =
-        useBestMbldAttempt(queryWcif);
-
+export const useWcaEvents = () => {
     const tnoodleQueries = useTNoodleQueries();
-    const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
+    return useQuery(tnoodleQueries.getWcaEventsOptions());
+};
 
-    const selectedEvents = queryWcif.events;
-    const localEvents = isManualWcif
-        ? (wcaEvents?.map(
-              (wcaEvent) =>
-                  selectedEvents.find((evt) => evt.id === wcaEvent.id) ??
-                  generateDefaultEvent(wcaEvent.id),
-          ) ?? [])
-        : selectedEvents;
-
-    const compiledWcif = {
-        ...queryWcif,
-        events: localEvents.map((wcifEvent) => {
-            const localEventOverrides = eventOverrides[wcifEvent.id];
-            const localNumRounds = localEventOverrides?.numRounds;
-
-            const wcaEvent = wcaEvents?.find((evt) => evt.id === wcifEvent.id);
-
-            const selectedRounds = wcifEvent.rounds.slice(0, localNumRounds);
-            const localRounds =
-                localNumRounds !== undefined
-                    ? Array.from(
-                          { length: localNumRounds },
-                          (_, i) =>
-                              wcifEvent.rounds[i] ||
-                              generateDefaultRound(
-                                  wcifEvent.id,
-                                  i,
-                                  wcaEvent?.format_ids[0] ?? "a",
-                              ),
-                      )
-                    : selectedRounds;
-
-            const mergedEvent: WcifEvent = {
-                ...wcifEvent,
-                rounds: localRounds.map((wcifRound) => {
-                    const roundOverrides =
-                        localEventOverrides?.roundOverrides?.[wcifRound.id];
-                    const { numCopies = 1 } = roundOverrides || {};
-
-                    const configuredRound: WcifRound = {
-                        ...wcifRound,
-                        format: roundOverrides?.formatId || wcifRound.format,
-                        scrambleSetCount:
-                            roundOverrides?.scrambleSetCount ||
-                            wcifRound.scrambleSetCount,
-                    };
-
-                    return setExtensionLazily(
-                        setExtensionLazily(
-                            configuredRound,
-                            copiesExtensionId,
-                            () => buildCopiesExtension(numCopies),
-                        ),
-                        mbldCubesExtensionId,
-                        () =>
-                            buildMbldExtension(
-                                mbldCubes || mbldCubesRecommended,
-                            ),
-                    );
-                }),
-            };
-
-            const eventWithColorScheme = setExtensionLazily(
-                mergedEvent,
-                colorSchemeExtensionId,
-                () => {
-                    if (localEventOverrides?.colorScheme !== undefined) {
-                        return buildColorSchemeExtension(
-                            localEventOverrides.colorScheme,
-                        );
-                    }
-
-                    return null;
-                },
-            );
-
-            return setExtensionLazily(
-                eventWithColorScheme,
-                fmcTranslationsExtensionId,
-                () => buildFmcExtension(fmcLanguages || fmcLanguagesSuggested),
-            );
-        }),
-    };
-
-    const { signatureValid, versionAllowed } = useVersionStatus();
-
-    return setExtensionLazily(compiledWcif, frontendStatusExtensionId, () =>
-        buildFrontendStatusExtension({
-            isStaging: isUsingStaging(),
-            isManual: isManualWcif,
-            isSignedBuild: signatureValid ?? false,
-            isAllowedVersion: versionAllowed ?? false,
-        }),
-    );
+export const useWcaFormats = () => {
+    const tnoodleQueries = useTNoodleQueries();
+    return useQuery(tnoodleQueries.getWcaFormatsOptions());
 };

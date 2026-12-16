@@ -138,13 +138,13 @@ export const upsertExtension = <T extends Extendable>(
 export const setExtensionLazily = <T extends Extendable, TId extends KnownExtensionId>(
     extendable: T,
     extensionId: TId,
-    buildExtension: () => ExtensionById<TId> | null,
+    buildExtension: () => ExtensionById<TId> | null | undefined,
 ) => {
     const oldExtension = findExtension(extendable, extensionId);
     const newExtension = buildExtension();
 
     // null means that we should delete the extension.
-    if (newExtension === null) {
+    if (newExtension === null || newExtension === undefined) {
         // is there is an extension that we _can_ delete in the first place?
         if (oldExtension !== undefined) {
             return removeExtension(extendable, extensionId);

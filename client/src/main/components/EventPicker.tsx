@@ -23,6 +23,8 @@ import { useTNoodleQueries } from "../api/client.ts";
 import {
     useIsGeneratingScrambles,
     useIsManualGeneration,
+    useWcaEvents,
+    useWcaFormats,
 } from "../api/queries.ts";
 import {
     setEventColorScheme,
@@ -53,12 +55,10 @@ const EventPicker = ({ wcaEvent, wcifEvent }: EventPickerProps) => {
 
     const isUiLocked = !isManualGeneration || generatingScrambles;
 
-    const tnoodleQueries = useTNoodleQueries();
+    const { data: wcaFormats } = useWcaFormats();
+    const { data: wcaEvents } = useWcaEvents();
 
-    const { data: wcaFormats } = useQuery(
-        tnoodleQueries.getWcaFormatsOptions(),
-    );
-    const { data: wcaEvents } = useQuery(tnoodleQueries.getWcaEventsOptions());
+    const tnoodleQueries = useTNoodleQueries();
 
     const { data: defaultColorScheme } = useQuery({
         ...tnoodleQueries.getDefaultColorSchemeOptions({
