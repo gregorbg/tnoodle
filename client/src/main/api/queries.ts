@@ -115,27 +115,31 @@ export const getSuggestedFmcTranslationsKey = (persons: WcifPerson[]) =>
 export const getBestMbldAttemptKey = (persons: WcifPerson[]) =>
     ["bestMbldAttempt", persons] as const;
 
-export const useBestMbldAttempt = (wcif: Wcif) => {
+export const useBestMbldAttempt = (wcif?: Wcif) => {
     const tnoodleApiClient = useTNoodleApi();
+    const wcifPersons = wcif?.persons ?? [];
 
     return useQuery({
-        queryKey: getBestMbldAttemptKey(wcif.persons),
+        queryKey: getBestMbldAttemptKey(wcifPersons),
         queryFn: (options) =>
-            tnoodleApiClient.calculateMbldBest({ body: wcif.persons }, options),
+            tnoodleApiClient.calculateMbldBest({ body: wcifPersons }, options),
         select: (data) => data?.attempted,
+        enabled: wcifPersons.length > 0,
     });
 };
 
-export const useSuggestedFmcTranslations = (wcif: Wcif) => {
+export const useSuggestedFmcTranslations = (wcif?: Wcif) => {
     const tnoodleApiClient = useTNoodleApi();
+    const wcifPersons = wcif?.persons ?? [];
 
     return useQuery({
-        queryKey: getSuggestedFmcTranslationsKey(wcif.persons),
+        queryKey: getSuggestedFmcTranslationsKey(wcifPersons),
         queryFn: (options) =>
             tnoodleApiClient.calculateSuggestedFmcTranslations(
-                { body: wcif.persons },
+                { body: wcifPersons },
                 options,
             ),
+        enabled: wcifPersons.length > 0,
     });
 };
 
@@ -161,14 +165,14 @@ export const useCompetitionWcif = () => {
 };
 
 export const useFolderName = () => {
-    const { data: wcif = defaultWcif } = useCompetitionWcif();
+    const { data: wcif } = useCompetitionWcif();
     const isManualGeneration = useIsManualGeneration();
 
     const folderNameOverride = useSelector(
         (state: RootState) => state.scramblingSlice.folderName,
     );
 
-    return isManualGeneration ? folderNameOverride : wcif.name;
+    return isManualGeneration ? folderNameOverride : wcif?.name;
 };
 
 export const useCompiledWcif = (): Wcif => {

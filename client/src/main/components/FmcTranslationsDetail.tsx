@@ -1,6 +1,5 @@
 import { chunk } from "lodash";
 import React, { useCallback, useMemo, useState } from "react";
-import { defaultWcif } from "../util/wcif.util";
 import { useQuery } from "@tanstack/react-query";
 import { useTNoodleQueries } from "../api/client.ts";
 import {
@@ -31,7 +30,7 @@ const FmcTranslationsDetail = ({
 }: FmcTranslationsDetailProps) => {
     const generatingScrambles = useIsGeneratingScrambles();
 
-    const { data: wcif = defaultWcif } = useCompetitionWcif();
+    const { data: wcif } = useCompetitionWcif();
 
     const tnoodleQueries = useTNoodleQueries();
     const { data: availableTranslations } = useQuery(

@@ -13,7 +13,6 @@ import {
     hasQueryParameter,
     setQueryParameter,
 } from "../util/query.param.util";
-import { defaultWcif } from "../util/wcif.util";
 import "./SideBar.css";
 import { useAuth } from "react-oidc-context";
 import { loginWithMode } from "../api/wca.oidc";
@@ -37,7 +36,7 @@ const SideBar = () => {
     const isManualGeneration = useIsManualGeneration();
     const generatingScrambles = useIsGeneratingScrambles();
 
-    const { data: wcif = defaultWcif, isLoading: loadingCompetitionInfo } =
+    const { data: wcif, isLoading: loadingCompetitionInfo } =
         useCompetitionWcif();
 
     const [isOpen, setIsOpen] = useState(true);
@@ -93,7 +92,7 @@ const SideBar = () => {
         });
 
     const competitions = useMemo(() => {
-        if (isManualGeneration || loadingCompetitionInfo) {
+        if (isManualGeneration || wcif === undefined) {
             return upcomingCompetitions || [];
         }
 
