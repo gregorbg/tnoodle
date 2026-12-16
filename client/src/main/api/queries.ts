@@ -1,17 +1,18 @@
 import type { GetWcifVariables, Wcif, WcifPerson } from "./wca.ts";
 import { useSelector } from "react-redux";
 import { useTNoodleApi, useTNoodleQueries, useWcaQueries } from "./client.ts";
-import { keepPreviousData, useIsMutating, useQuery } from "@tanstack/react-query";
+import {
+    keepPreviousData,
+    useIsMutating,
+    useQuery,
+} from "@tanstack/react-query";
 import type { RootState } from "../redux/types.ts";
 
 const getWcifParams = (
     competitionId?: string,
     formatVersion?: string,
 ): GetWcifVariables | undefined => {
-    if (
-        competitionId === undefined ||
-        formatVersion === undefined
-    ) {
+    if (competitionId === undefined || formatVersion === undefined) {
         return undefined;
     }
 

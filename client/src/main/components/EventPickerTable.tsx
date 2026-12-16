@@ -1,7 +1,11 @@
 import { chunk } from "lodash";
 import { getWcaOrigin } from "../api/wca.oidc";
 import EventPicker from "./EventPicker";
-import { useCompetitionWcif, useIsManualGeneration, useWcaEvents } from "../api/queries.ts";
+import {
+    useCompetitionWcif,
+    useIsManualGeneration,
+    useWcaEvents,
+} from "../api/queries.ts";
 import { pickWcifEvent } from "../util/wcif.util.ts";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/types.ts";
@@ -9,9 +13,7 @@ import type { RootState } from "../redux/types.ts";
 const EVENTS_PER_LINE = 2;
 
 const EventPickerTable = () => {
-    const wcifState = useSelector(
-        (state: RootState) => state.wcifSlice,
-    );
+    const wcifState = useSelector((state: RootState) => state.wcifSlice);
 
     const { data: wcif } = useCompetitionWcif();
 
@@ -63,7 +65,12 @@ const EventPickerTable = () => {
                 return (
                     <div className="row p-0" key={i}>
                         {chunk.map((wcaEvent) => {
-                            const wcifEvent = pickWcifEvent(wcif, wcifState, wcaEvent, isManualGeneration);
+                            const wcifEvent = pickWcifEvent(
+                                wcif,
+                                wcifState,
+                                wcaEvent,
+                                isManualGeneration,
+                            );
 
                             if (wcifEvent === undefined) {
                                 return null;

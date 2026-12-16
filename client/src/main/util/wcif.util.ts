@@ -48,13 +48,15 @@ const compileEvent = (wcaEvent: WcaEvent, eventState: EventOverride) => {
             return {
                 ...compiledRound,
                 format: roundOverrides.formatId ?? compiledRound.format,
-                scrambleSetCount: roundOverrides.scrambleSetCount ?? compiledRound.scrambleSetCount,
+                scrambleSetCount:
+                    roundOverrides.scrambleSetCount ??
+                    compiledRound.scrambleSetCount,
             };
         },
     );
 
     return generateDefaultEvent(wcaEvent, compiledRounds);
-}
+};
 
 export const pickWcifEvent = (
     wcif: Wcif | undefined,
@@ -77,19 +79,21 @@ export const pickWcifEvent = (
 };
 
 const compileEvents = (wcaEvents: WcaEvent[], wcifState: WcifState) => {
-    return wcaEvents.map((wcaEvent) => {
-        const eventState = wcifState.eventOverrides[wcaEvent.id];
+    return wcaEvents
+        .map((wcaEvent) => {
+            const eventState = wcifState.eventOverrides[wcaEvent.id];
 
-        if (eventState === undefined || eventState.numRounds === 0) {
-            return undefined;
-        }
+            if (eventState === undefined || eventState.numRounds === 0) {
+                return undefined;
+            }
 
-        return compileEvent(wcaEvent, eventState);
-    }).filter((event) => event !== undefined);
-}
+            return compileEvent(wcaEvent, eventState);
+        })
+        .filter((event) => event !== undefined);
+};
 
 const buildBlankWcif = (formatVersion: string, folderName: string) => ({
-    id: folderName.normalize("NFD").replace(/\W/ugi, ""),
+    id: folderName.normalize("NFD").replace(/\W/giu, ""),
     formatVersion,
     name: folderName,
     shortName: folderName,

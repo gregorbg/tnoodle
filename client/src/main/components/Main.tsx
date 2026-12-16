@@ -15,7 +15,10 @@ import "./Main.css";
 import VersionInfo from "./VersionInfo";
 import { useAuth } from "react-oidc-context";
 import { convertToBlob } from "../util/data.util.ts";
-import { findExtension, frontendStatusExtensionId } from "../util/extension.util.ts";
+import {
+    findExtension,
+    frontendStatusExtensionId,
+} from "../util/extension.util.ts";
 import type { Wcif } from "../api/wca.schemas.ts";
 import { useMutation } from "@tanstack/react-query";
 import { isEqual } from "lodash";
@@ -79,7 +82,8 @@ const Main = () => {
             const rawBlobResult = await scrambleClient.loadScrambles(
                 {
                     wcif: submitWcif,
-                    zipPassword: submitPassword.length === 0 ? null : submitPassword,
+                    zipPassword:
+                        submitPassword.length === 0 ? null : submitPassword,
                 },
                 submitWcif.id,
             );
@@ -91,7 +95,13 @@ const Main = () => {
     });
 
     const compiledWcif = useMemo(() => {
-        return compileWcif({ wcif, wcifState, formatVersion: "1.2.3", wcaEvents, folderName });
+        return compileWcif({
+            wcif,
+            wcifState,
+            formatVersion: "1.2.3",
+            wcaEvents,
+            folderName,
+        });
     }, [wcif, wcifState]);
 
     const payloadForSubmission = useMemo(() => {
@@ -102,8 +112,7 @@ const Main = () => {
     }, [compiledWcif, password]);
 
     const inputsChanged = useMemo(
-        () =>
-            !isEqual(payloadForSubmission, lastSubmittedPayload),
+        () => !isEqual(payloadForSubmission, lastSubmittedPayload),
         [payloadForSubmission, lastSubmittedPayload],
     );
 

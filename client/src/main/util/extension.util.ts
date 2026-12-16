@@ -68,7 +68,9 @@ export const buildCopiesExtension = (numCopies: number): CopiesExtension => {
     };
 };
 
-export const buildFmcExtension = (selectedTranslations: string[]): FmcTranslationsExtension => {
+export const buildFmcExtension = (
+    selectedTranslations: string[],
+): FmcTranslationsExtension => {
     return {
         id: fmcTranslationsExtensionId,
         specUrl: "",
@@ -76,7 +78,9 @@ export const buildFmcExtension = (selectedTranslations: string[]): FmcTranslatio
     };
 };
 
-export const buildMbldExtension = (scramblesCount: number): MbldCubesExtension => {
+export const buildMbldExtension = (
+    scramblesCount: number,
+): MbldCubesExtension => {
     return {
         id: mbldCubesExtensionId,
         specUrl: "",
@@ -106,12 +110,21 @@ export const buildFrontendStatusExtension = (
     };
 };
 
-export const findExtension = <T extends Extendable, TId extends KnownExtensionId>(
+export const findExtension = <
+    T extends Extendable,
+    TId extends KnownExtensionId,
+>(
     extendable: T,
     extensionId: TId,
-) => extendable.extensions.find((ext): ext is ExtensionById<TId> => ext.id === extensionId);
+) =>
+    extendable.extensions.find(
+        (ext): ext is ExtensionById<TId> => ext.id === extensionId,
+    );
 
-export const removeExtension = <T extends Extendable, TId extends KnownExtensionId>(
+export const removeExtension = <
+    T extends Extendable,
+    TId extends KnownExtensionId,
+>(
     extendable: T,
     extensionId: TId,
 ) => {
@@ -135,7 +148,10 @@ export const upsertExtension = <T extends Extendable>(
     };
 };
 
-export const setExtensionLazily = <T extends Extendable, TId extends KnownExtensionId>(
+export const setExtensionLazily = <
+    T extends Extendable,
+    TId extends KnownExtensionId,
+>(
     extendable: T,
     extensionId: TId,
     buildExtension: () => ExtensionById<TId> | null | undefined,
