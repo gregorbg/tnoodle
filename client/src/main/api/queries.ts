@@ -75,6 +75,7 @@ export const useVersionStatus = () => {
         runningVersion,
         signatureValid,
         versionAllowed,
+        currentProgram: wcaVersionInfo?.current,
     };
 };
 
@@ -111,15 +112,17 @@ export const useSuggestedFmcTranslations = (wcif?: Wcif) => {
     });
 };
 
+export const useBackendFormatVersion = () => {
+    const tnoodleQueries = useTNoodleQueries();
+    return useQuery(tnoodleQueries.getBackendWcifVersionOptions());
+};
+
 export const useCompetitionWcif = () => {
     const competitionId = useSelector(
         (state: RootState) => state.sidebarSlice.competitionId,
     );
 
-    const tnoodleQueries = useTNoodleQueries();
-    const { data: backendFormatVersion } = useQuery(
-        tnoodleQueries.getBackendWcifVersionOptions(),
-    );
+    const { data: backendFormatVersion } = useBackendFormatVersion();
 
     const wcifParams = getWcifParams(competitionId, backendFormatVersion);
 
@@ -157,6 +160,8 @@ export const useCompiledWcif = () => {
     const { data: wcif } = useCompetitionWcif();
     const wcifState = useSelector((state: RootState) => state.wcifSlice);
 
+    // TODO what about these defaults?
+    const { data: formatVersion = "2.0.0" } = useBackendFormatVersion();
     const { data: wcaEvents = [] } = useWcaEvents();
 
     const folderName = useFolderName();
@@ -166,6 +171,6 @@ export const useCompiledWcif = () => {
         wcifState,
         wcaEvents,
         folderName,
-        formatVersion: "1.2.3",
-    }), [wcif, wcifState, wcaEvents, folderName]);
+        formatVersion,
+    }), [wcif, wcifState, wcaEvents, folderName, formatVersion]);
 };

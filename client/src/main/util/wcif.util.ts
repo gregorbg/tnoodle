@@ -5,13 +5,16 @@ import {
     buildColorSchemeExtension,
     buildCopiesExtension,
     buildFmcExtension,
+    buildFrontendStatusExtension,
     buildMbldExtension,
     colorSchemeExtensionId,
     copiesExtensionId,
     fmcTranslationsExtensionId,
+    frontendStatusExtensionId,
     mbldCubesExtensionId,
     setExtensionLazily,
 } from "./extension.util.ts";
+import { isUsingStaging } from "../api/wca.oidc.ts";
 
 const extendRound = (wcifRound: WcifRound, eventState: EventOverride) => {
     const roundOverrides = eventState.roundOverrides?.[wcifRound.id];
@@ -154,8 +157,7 @@ export const compileWcif = ({
         ...wcif,
     };
 
-    // TODO frontend status extension
-    return {
+    const extendedWcif = {
         ...baseWcif,
         events: baseWcif.events.map((event) => {
             // FIXME Grrr exclamation mark
@@ -163,4 +165,12 @@ export const compileWcif = ({
             return extendEvent(event, wcifState, locatedEvent);
         }),
     };
+
+    return setExtensionLazily(extendedWcif, frontendStatusExtensionId, () => buildFrontendStatusExtension({
+        isStaging: isUsingStaging(),
+        // TODO pass in actual values instead of dummy defaults
+        isManual: false,
+        isSignedBuild: false,
+        isAllowedVersion: false,
+    }))
 };
