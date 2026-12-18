@@ -24,24 +24,14 @@ import { useMutation } from "@tanstack/react-query";
 import { isEqual } from "lodash";
 import {
     SCRAMBLING_MUTATION_KEY,
-    useCompetitionWcif,
+    useCompiledWcif,
     useIsManualGeneration,
-    useWcaEvents,
 } from "../api/queries.ts";
-import { compileWcif } from "../util/wcif.util.ts";
 
 const Main = () => {
     const password = useSelector(
         (state: RootState) => state.scramblingSlice.password,
     );
-    const folderName = useSelector(
-        (state: RootState) => state.scramblingSlice.folderName,
-    );
-
-    const wcifState = useSelector((state: RootState) => state.wcifSlice);
-
-    const { data: wcif } = useCompetitionWcif();
-    const { data: wcaEvents = [] } = useWcaEvents();
 
     const isManualGeneration = useIsManualGeneration();
 
@@ -94,15 +84,7 @@ const Main = () => {
         onSettled: onScrambleCompleted,
     });
 
-    const compiledWcif = useMemo(() => {
-        return compileWcif({
-            wcif,
-            wcifState,
-            formatVersion: "1.2.3",
-            wcaEvents,
-            folderName,
-        });
-    }, [wcif, wcifState]);
+    const compiledWcif = useCompiledWcif();
 
     const payloadForSubmission = useMemo(() => {
         return {

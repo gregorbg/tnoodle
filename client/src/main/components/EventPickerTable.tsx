@@ -3,23 +3,22 @@ import { getWcaOrigin } from "../api/wca.oidc";
 import EventPicker from "./EventPicker";
 import {
     useCompetitionWcif,
+    useCompiledWcif,
     useIsManualGeneration,
     useWcaEvents,
 } from "../api/queries.ts";
-import { pickWcifEvent } from "../util/wcif.util.ts";
-import { useSelector } from "react-redux";
-import type { RootState } from "../redux/types.ts";
+import { generateWcifEvent } from "../util/wcif.util.ts";
 
 const EVENTS_PER_LINE = 2;
 
 const EventPickerTable = () => {
-    const wcifState = useSelector((state: RootState) => state.wcifSlice);
-
     const { data: wcif } = useCompetitionWcif();
 
     const isManualGeneration = useIsManualGeneration();
 
-    const { data: wcaEvents } = useWcaEvents();
+    const { data: wcaEvents = [] } = useWcaEvents();
+
+    const compiledWcif = useCompiledWcif();
 
     const maybeShowEditWarning = () => {
         if (isManualGeneration || wcif === undefined) {
@@ -56,7 +55,15 @@ const EventPickerTable = () => {
         return null;
     }
 
-    const eventChunks = chunk(wcaEvents, EVENTS_PER_LINE);
+    // This filters events to show only those in the competition.
+    // If we haven't selected a competition (manual generation), show all events.
+    const filteredEvents = wcaEvents.filter(
+        (wcaEvent) =>
+            isManualGeneration ||
+            compiledWcif.events.some((item) => item.id === wcaEvent.id),
+    );
+
+    const eventChunks = chunk(filteredEvents, EVENTS_PER_LINE);
 
     return (
         <div className="container-fluid mt-2">
@@ -65,16 +72,9 @@ const EventPickerTable = () => {
                 return (
                     <div className="row p-0" key={i}>
                         {chunk.map((wcaEvent) => {
-                            const wcifEvent = pickWcifEvent(
-                                wcif,
-                                wcifState,
-                                wcaEvent,
-                                isManualGeneration,
-                            );
-
-                            if (wcifEvent === undefined) {
-                                return null;
-                            }
+                            const wcifEvent = compiledWcif.events.find(
+                                (item) => item.id === wcaEvent.id,
+                            ) || generateWcifEvent(wcaEvent);
 
                             return (
                                 <div className="col-lg-6" key={wcifEvent.id}>

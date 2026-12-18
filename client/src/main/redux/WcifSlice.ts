@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { setCompetitionId } from "./SidebarSlice.ts";
+import { getQueryCompetitionId, setCompetitionId } from "./SidebarSlice.ts";
 
 export interface RoundOverride {
     numCopies: number;
@@ -19,8 +19,29 @@ export interface WcifState {
     eventOverrides: Record<string, EventOverride>;
 }
 
+export const getDefaultEventOverrides = (
+    competitionId: string | undefined,
+): Record<string, EventOverride> => {
+    if (competitionId === undefined) {
+        return {
+            "333": {
+                numRounds: 1,
+                roundOverrides: {
+                    "333-r1": {
+                        numCopies: 1,
+                        formatId: "a",
+                        scrambleSetCount: 1,
+                    },
+                },
+            },
+        };
+    }
+
+    return {};
+};
+
 export const initialState: WcifState = {
-    eventOverrides: {},
+    eventOverrides: getDefaultEventOverrides(getQueryCompetitionId()),
 };
 
 export const wcifSlice = createSlice({
@@ -138,10 +159,11 @@ export const wcifSlice = createSlice({
     },
     // flush all custom overrides upon changing the competition
     extraReducers: (builder) => {
-        builder.addCase(setCompetitionId, (state) => {
+        builder.addCase(setCompetitionId, (state, action) => {
             state.fmcLanguages = undefined;
             state.mbldCubes = undefined;
-            state.eventOverrides = {};
+
+            state.eventOverrides = getDefaultEventOverrides(action.payload);
         });
     },
 });

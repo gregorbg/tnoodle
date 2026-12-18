@@ -8,8 +8,10 @@ interface SidebarState {
     isUsingStaging: boolean;
 }
 
+export const getQueryCompetitionId = () => getQueryParameter("competitionId") ?? undefined;
+
 export const initialState: SidebarState = {
-    competitionId: getQueryParameter("competitionId") ?? undefined,
+    competitionId: getQueryCompetitionId(),
     showColorPicker: true,
     isUsingStaging: isUsingStaging(),
 };

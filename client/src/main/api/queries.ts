@@ -7,6 +7,8 @@ import {
     useQuery,
 } from "@tanstack/react-query";
 import type { RootState } from "../redux/types.ts";
+import { compileWcif } from "../util/wcif.util.ts";
+import { useMemo } from "react";
 
 const getWcifParams = (
     competitionId?: string,
@@ -138,7 +140,7 @@ export const useFolderName = () => {
         (state: RootState) => state.scramblingSlice.folderName,
     );
 
-    return isManualGeneration ? folderNameOverride : wcif?.name;
+    return isManualGeneration ? folderNameOverride : (wcif?.name ?? folderNameOverride);
 };
 
 export const useWcaEvents = () => {
@@ -149,4 +151,21 @@ export const useWcaEvents = () => {
 export const useWcaFormats = () => {
     const tnoodleQueries = useTNoodleQueries();
     return useQuery(tnoodleQueries.getWcaFormatsOptions());
+};
+
+export const useCompiledWcif = () => {
+    const { data: wcif } = useCompetitionWcif();
+    const wcifState = useSelector((state: RootState) => state.wcifSlice);
+
+    const { data: wcaEvents = [] } = useWcaEvents();
+
+    const folderName = useFolderName();
+
+    return useMemo(() => compileWcif({
+        wcif,
+        wcifState,
+        wcaEvents,
+        folderName,
+        formatVersion: "1.2.3",
+    }), [wcif, wcifState, wcaEvents, folderName]);
 };

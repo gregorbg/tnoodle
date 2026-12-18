@@ -34,74 +34,80 @@ const extendRound = (wcifRound: WcifRound, eventState: EventOverride) => {
     });
 };
 
-const extendEvent = (wcifEvent: WcifEvent, wcifState: WcifState) => {
+const augmentEvent = (
+    event: WcifEvent,
+    wcifState: WcifState,
+    wcaEvent: WcaEvent,
+) => {
+    // TODO the recommended values and default values have to be compiled in
+    //   (same fallback ruleset as in picker addons)
+    // FIXME this can probably also have a test to make sure that entering nothing
+    //   indeed sends over the recommended server values
+    if (wcaEvent === undefined) {
+        return event;
+    } else if (wcaEvent.is_fewest_moves) {
+        return setExtensionLazily(event, fmcTranslationsExtensionId, () => {
+            if (wcifState.fmcLanguages !== undefined) {
+                return buildFmcExtension(wcifState.fmcLanguages);
+            }
+        });
+    } else if (wcaEvent.is_multiple_blindfolded) {
+        return setExtensionLazily(event, mbldCubesExtensionId, () => {
+            if (wcifState.mbldCubes !== undefined) {
+                return buildMbldExtension(wcifState.mbldCubes);
+            }
+        });
+    }
+
+    return event;
+};
+
+const extendEvent = (wcifEvent: WcifEvent, wcifState: WcifState, wcaEvent: WcaEvent) => {
     const eventOverrides = wcifState.eventOverrides[wcifEvent.id];
 
     if (eventOverrides === undefined) {
         return wcifEvent;
     }
 
-    const extendedRounds = {
+    const withExtendedRounds = {
         ...wcifEvent,
         rounds: wcifEvent.rounds.map((wcifRound) => {
             return extendRound(wcifRound, eventOverrides);
         }),
     };
 
-    return setExtensionLazily(extendedRounds, colorSchemeExtensionId, () => {
+    const withEventSpecific = augmentEvent(withExtendedRounds, wcifState, wcaEvent);
+
+    return setExtensionLazily(withEventSpecific, colorSchemeExtensionId, () => {
         if (eventOverrides.colorScheme !== undefined) {
             return buildColorSchemeExtension(eventOverrides.colorScheme);
         }
     });
 };
 
+export const generateWcifRound = (wcaEvent: WcaEvent, roundNum: number) => ({
+    id: wcaEvent.id + "-r" + (roundNum + 1),
+    format: wcaEvent.format_ids[0] ?? "a",
+    scrambleSetCount: 1,
+    extensions: [],
+});
+
+export const generateWcifEvent = (
+    wcaEvent: WcaEvent,
+    rounds: WcifRound[] = [],
+) => ({
+    id: wcaEvent.id,
+    rounds,
+    extensions: [],
+});
+
 const compileEvent = (wcaEvent: WcaEvent, eventState: EventOverride) => {
     const compiledRounds = Array.from(
         { length: eventState.numRounds },
-        (_, index) => {
-            const defaultRound = {
-                id: wcaEvent.id + "-r" + (index + 1),
-                format: wcaEvent.format_ids[0] ?? "a",
-                scrambleSetCount: 1,
-                extensions: [],
-            };
-
-            return extendRound(defaultRound, eventState);
-        },
+        (_, index) => generateWcifRound(wcaEvent, index),
     );
 
-    return {
-        id: wcaEvent.id,
-        rounds: compiledRounds,
-        extensions: [],
-    };
-};
-
-export const pickWcifEvent = (
-    wcif: Wcif | undefined,
-    wcifState: WcifState,
-    wcaEvent: WcaEvent,
-    isManualGeneration: boolean,
-) => {
-    const eventOverrides = wcifState.eventOverrides[wcaEvent.id];
-
-    // TODO can this be replaced by checking wcif for undefined-ness?
-    if (isManualGeneration) {
-        const defaultNumRounds = wcaEvent.id === "333" ? 1 : 0;
-
-        return compileEvent(wcaEvent, {
-            ...eventOverrides,
-            numRounds: eventOverrides?.numRounds ?? defaultNumRounds,
-        });
-    }
-
-    const locatedEvent = wcif?.events?.find((item) => item.id === wcaEvent.id);
-
-    if (locatedEvent === undefined) {
-        return undefined;
-    }
-
-    return extendEvent(locatedEvent, wcifState);
+    return generateWcifEvent(wcaEvent, compiledRounds);
 };
 
 const compileEvents = (wcaEvents: WcaEvent[], wcifState: WcifState) => {
@@ -129,36 +135,6 @@ const buildBlankWcif = (formatVersion: string, folderName: string) => ({
     extensions: [],
 });
 
-const augmentWcifEvent = (
-    event: WcifEvent,
-    wcifState: WcifState,
-    wcaEvents: WcaEvent[],
-) => {
-    const wcaEvent = wcaEvents.find((wcaEvent) => wcaEvent.id === event.id);
-
-    // TODO the recommended values and default values have to be compiled in
-    //   (same fallback ruleset as in picker addons)
-    // FIXME this can probably also have a test to make sure that entering nothing
-    //   indeed sends over the recommended server values
-    if (wcaEvent === undefined) {
-        return event;
-    } else if (wcaEvent.is_fewest_moves) {
-        return setExtensionLazily(event, fmcTranslationsExtensionId, () => {
-            if (wcifState.fmcLanguages !== undefined) {
-                return buildFmcExtension(wcifState.fmcLanguages);
-            }
-        });
-    } else if (wcaEvent.is_multiple_blindfolded) {
-        return setExtensionLazily(event, mbldCubesExtensionId, () => {
-            if (wcifState.mbldCubes !== undefined) {
-                return buildMbldExtension(wcifState.mbldCubes);
-            }
-        });
-    }
-
-    return event;
-};
-
 export const compileWcif = ({
     wcif,
     wcifState,
@@ -181,8 +157,10 @@ export const compileWcif = ({
     // TODO frontend status extension
     return {
         ...baseWcif,
-        events: baseWcif.events.map((event) =>
-            augmentWcifEvent(event, wcifState, wcaEvents),
-        ).map((event) => extendEvent(event, wcifState)),
+        events: baseWcif.events.map((event) => {
+            // FIXME Grrr exclamation mark
+            const locatedEvent = wcaEvents.find((e) => e.id === event.id)!;
+            return extendEvent(event, wcifState, locatedEvent);
+        }),
     };
 };
